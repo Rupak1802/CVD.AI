@@ -1,0 +1,166 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model SystemSettings {
+  id                        String   @id @default(uuid())
+  electricityCost           Float    @default(0.12)
+  gasCostCh4PerSccm         Float    @default(0.045)
+  gasCostH2PerSccm          Float    @default(0.012)
+  energyEfficiencyTarget    Float    @default(90.0)
+  maxAcceptableEnergyPerCt  Float    @default(8.5)
+  optimizationTargetPercent Float    @default(10.0)
+  tempWarningThreshold      Float    @default(860.0)
+  tempCriticalThreshold     Float    @default(880.0)
+  pressureWarningThreshold  Float    @default(20.0)
+  pressureCriticalThreshold Float    @default(22.0)
+  rfPowerWarningThreshold   Float    @default(35.0)
+  rfPowerCriticalThreshold  Float    @default(38.0)
+  ch4FlowWarningThreshold   Float    @default(18.0)
+  ch4FlowCriticalThreshold  Float    @default(22.0)
+  h2FlowWarningThreshold    Float    @default(350.0)
+  h2FlowCriticalThreshold   Float    @default(380.0)
+  mfcDeviationThreshold     Float    @default(5.0) // % deviation
+  forecastHorizon           Int      @default(24) // hours
+  updatedAt                 DateTime @updatedAt
+}
+
+model Reactor {
+  id              String         @id @default(uuid())
+  name            String         @unique
+  status          String         @default("IDLE") // RUNNING, IDLE, WARNING, CRITICAL, OFFLINE, MAINTENANCE
+  model           String
+  location        String
+  recipe          String
+  installedAt     DateTime
+  lastMaintenance DateTime
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  telemetry       Telemetry[]
+  anomalies       Anomaly[]
+  recommendations Recommendation[]
+  config          ReactorConfig?
+}
+
+model ReactorConfig {
+  id              String   @id @default(uuid())
+  reactorId       String   @unique
+  reactor         Reactor  @relation(fields: [reactorId], references: [id])
+  minTemp         Float    @default(800.0)
+  maxTemp         Float    @default(850.0)
+  minPress        Float    @default(15.0)
+  maxPress        Float    @default(18.0)
+  minPower        Float    @default(25.0)
+  maxPower        Float    @default(30.0)
+  targetCh4Flow   Float    @default(15.0) // sccm
+  targetH2Flow    Float    @default(300.0) // sccm
+  targetCh4H2Ratio Float   @default(0.05) // CH4/H2 ratio target
+  mfcCh4Calibration Float  @default(1.0)
+  mfcH2Calibration  Float  @default(1.0)
+  targetProd      Float    @default(2.5) // µm/h
+  updatedAt       DateTime @updatedAt
+}
+
+model Telemetry {
+  id               String   @id @default(uuid())
+  reactorId        String
+  reactor          Reactor  @relation(fields: [reactorId], references: [id])
+  timestamp        DateTime @default(now())
+  temperature      Float
+  pressure         Float
+  rfPower          Float
+  methaneFlow      Float
+  hydrogenFlow     Float
+  ch4SetPoint      Float    @default(15.0)
+  h2SetPoint       Float    @default(300.0)
+  mfcCh4Reading    Float    @default(15.0)
+  mfcH2Reading     Float    @default(300.0)
+  mfcDeviationPct  Float    @default(0.0)
+  linePressureCh4  Float    @default(2.4) // bar
+  linePressureH2   Float    @default(3.8) // bar
+  valveStateCh4    String   @default("OPEN") // OPEN, THROTTLED, CLOSED
+  valveStateH2     String   @default("OPEN")
+  gasConsumptionTotal Float @default(315.0) // sccm combined
+  energyConsumption Float
+  energyIntensity  Float
+  growthRate       Float
+  productionRate   Float
+  qualityScore     Float
+  chamberHealth    Float
+
+  @@index([reactorId, timestamp])
+}
+
+model Anomaly {
+  id            String   @id @default(uuid())
+  reactorId     String
+  reactor       Reactor  @relation(fields: [reactorId], references: [id])
+  category      String   @default("PROCESS") // PROCESS, GAS, THERMAL, ELECTRICAL, VACUUM
+  parameter     String
+  expectedValue Float
+  actualValue   Float
+  deviation     Float
+  severity      String   // INFO, WARNING, CRITICAL
+  confidence    Float
+  possibleCause String?
+  status        String   @default("OPEN") // OPEN, ACKNOWLEDGED, RESOLVED
+  detectedAt    DateTime @default(now())
+}
+
+model Recommendation {
+  id               String   @id @default(uuid())
+  reactorId        String
+  reactor          Reactor  @relation(fields: [reactorId], references: [id])
+  category         String   @default("GENERAL") // GENERAL, GAS_DELIVERY, RECIPE, ENERGY
+  parameter        String
+  currentValue     Float
+  recommendedValue Float
+  unit             String   @default("")
+  gasImpact        Float    @default(0.0) // % gas change
+  energyImpact     Float
+  productionImpact Float
+  qualityImpact    Float
+  confidence       Float
+  reason           String
+  status           String   @default("PENDING") // PENDING, APPLIED, DISMISSED
+  createdAt        DateTime @default(now())
+}
+
+model Forecast {
+  id          String   @id @default(uuid())
+  type        String   // ENERGY, PRODUCTION, COST, GAS_CH4, GAS_H2, GAS_TOTAL
+  timestamp   DateTime
+  prediction  Float
+  confidence  Float
+  createdAt   DateTime @default(now())
+}
+
+model Simulation {
+  id               String   @id @default(uuid())
+  inputs           String
+  predictedProd    Float
+  predictedEnergy  Float
+  predictedQuality Float
+  predictedGasCh4  Float    @default(15.0)
+  predictedGasH2   Float    @default(300.0)
+  estimatedGasCost Float    @default(25.0)
+  estimatedCost    Float
+  energyChangePct  Float
+  gasChangePct     Float    @default(0.0)
+  prodChangePct    Float
+  qualChangePct    Float
+  createdAt        DateTime @default(now())
+}
+
+model Report {
+  id          String   @id @default(uuid())
+  type        String   // FLEET, ENERGY, REACTOR, ANOMALY, OPTIMIZATION, PRODUCTION, GAS_INTELLIGENCE
+  title       String
+  data        String
+  generatedAt DateTime @default(now())
+}
