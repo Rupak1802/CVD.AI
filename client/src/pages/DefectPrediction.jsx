@@ -13,9 +13,6 @@ export default function DefectPrediction() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--cvd-border)] pb-3">
         <div>
           <div className="flex items-center gap-2">
-            <span className="px-2 py-0.5 rounded text-[10px] font-mono font-semibold uppercase bg-purple-500/10 text-purple-700 dark:text-purple-400 border border-purple-500/20">
-              Module 3 & 5 • CVD.AI & L-05
-            </span>
             <span className="text-xs text-[var(--cvd-muted)] font-mono">Model Predictions (Not Lab Confirmation)</span>
           </div>
           <h1 className="text-xl font-bold tracking-tight text-[var(--cvd-charcoal)] mt-0.5">

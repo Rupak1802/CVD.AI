@@ -15,30 +15,24 @@ export default function RootCauseAnalysis() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--cvd-border)] pb-4">
         <div>
           <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded text-[11px] font-mono tracking-wider font-semibold uppercase bg-purple-500/10 text-purple-600 border border-purple-500/20">
-              Module 9 • CVD.AI & L-05
-            </span>
             <span className="text-xs text-[var(--cvd-muted)] font-mono">Process Telemetry & Lab Evidence Correlation</span>
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-[var(--cvd-charcoal)] mt-1">
             Root Cause Investigation Workspace
           </h1>
           <p className="text-sm text-[var(--cvd-muted)] mt-0.5">
-            Structured around the 5 core L-05 root-cause categories, event sequence reconstruction, and ranked hypotheses.
+            Structured around the 5 core  root-cause categories, event sequence reconstruction, and ranked hypotheses.
           </p>
         </div>
       </div>
 
-      {/* Five Root-Cause Categories Strip (L-05 Requirement) */}
+      {/* Five Root-Cause Categories Strip ( Requirement) */}
       <div className="panel p-4 space-y-2">
         <div className="flex items-center justify-between">
           <div className="text-xs font-semibold uppercase tracking-wider text-[var(--cvd-charcoal)] font-mono">
-            Five L-05 Root-Cause Diagnostic Categories
+            Five  Root-Cause Diagnostic Categories
           </div>
-          <span className="text-[11px] font-mono text-[var(--cvd-gold)]">
-            Module 9 Recurring-Cause Library Active
-          </span>
-        </div>
+          </div>
         <div className="flex flex-wrap gap-2 pt-1">
           {ROOT_CAUSE_FIVE_CATEGORIES.map((cat, i) => (
             <span

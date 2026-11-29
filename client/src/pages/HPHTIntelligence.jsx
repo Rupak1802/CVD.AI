@@ -40,9 +40,6 @@ export default function HPHTIntelligence() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--cvd-border)] pb-4">
         <div>
           <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded text-[11px] font-mono tracking-wider font-semibold uppercase bg-amber-500/10 text-amber-500 border border-amber-500/20">
-              Module 12 • CVD.AI & L-05
-            </span>
             <span className="text-xs text-[var(--cvd-muted)] font-mono">Decision Support & Post-Treatment</span>
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-[var(--cvd-charcoal)] mt-1">

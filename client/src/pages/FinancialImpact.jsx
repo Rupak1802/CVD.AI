@@ -23,7 +23,7 @@ export default function FinancialImpact() {
   const totalLedgerSavings = ledger.reduce((acc, row) => acc + row.netSavingsINR, 0);
   const totalRoiShare = ledger.reduce((acc, row) => acc + row.roiCreditINR, 0);
 
-  // CSV Export Functionality (L-05 and File Download requirement)
+  // CSV Export Functionality ( and File Download requirement)
   const exportLedgerCSV = () => {
     const csvContent = "data:text/csv;charset=utf-8," +
       ["Event ID,Date,Reactor,Batch ID,Hours Saved,Power Saved (kWh),Methane Saved (Litres),Net Savings (INR),ROI-Share Credit 20% (INR),Audited Rationale"]
@@ -53,9 +53,6 @@ export default function FinancialImpact() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--cvd-border)] pb-4">
         <div>
           <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded text-[11px] font-mono tracking-wider font-semibold uppercase bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
-              Module 14 • CVD.AI & L-05
-            </span>
             <span className="text-xs text-[var(--cvd-muted)] font-mono">Financial Exposure & ROI-Sharing Ledger</span>
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-[var(--cvd-charcoal)] mt-1">
@@ -92,7 +89,7 @@ export default function FinancialImpact() {
               onClick={() => setActiveTab('LEDGER')}
               className={`px-3 py-1 rounded-lg transition-all ${activeTab === 'LEDGER' ? 'bg-[var(--cvd-gold)] text-white font-semibold' : 'text-[var(--cvd-muted)] hover:text-[var(--cvd-charcoal)]'}`}
             >
-              Savings Ledger (L-05)
+              Savings Ledger
             </button>
             <button
               onClick={() => setActiveTab('ASSUMPTIONS')}
@@ -114,7 +111,7 @@ export default function FinancialImpact() {
           <div className="text-2xl font-bold font-mono mt-1 text-amber-600">
             {FINANCIAL_IMPACT_METRICS.addressableAnnualLossIndia}
           </div>
-          <div className="text-[11px] text-[var(--cvd-muted)] mt-1 font-mono">Industry defect write-offs (L-05)</div>
+          <div className="text-[11px] text-[var(--cvd-muted)] mt-1 font-mono">Industry defect write-offs</div>
         </motion.div>
 
         <motion.div whileHover={{ y: -2 }} transition={{ duration: 0.15 }} className="panel p-4">
@@ -180,7 +177,7 @@ export default function FinancialImpact() {
                   <Legend wrapperStyle={{ fontSize: 12, fontFamily: 'var(--font-mono)' }} />
                   <Bar dataKey="totalLoss" name="Defect Loss (₹k)" fill="#ef4444" radius={[4, 4, 0, 0]} opacity={0.8} />
                   <Bar dataKey="hphtCost" name="HPHT Fee (₹k)" fill="#f59e0b" radius={[4, 4, 0, 0]} opacity={0.8} />
-                  <Bar dataKey="preventedSavings" name="Value Saved by CVD.AI (₹k)" fill="#10b981" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="preventedSavings" name="Value Saved by Seedsight (₹k)" fill="#10b981" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -217,7 +214,7 @@ export default function FinancialImpact() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--cvd-border)] pb-3">
             <div>
               <h3 className="text-sm font-semibold uppercase tracking-wider text-[var(--cvd-charcoal)] font-mono">
-                Early Termination Savings Ledger (DOC-20261129-WA0005 Module 14 & L-05)
+                Early Termination Savings Ledger (DOC-20261129-WA0005 Module 14 & )
               </h3>
               <p className="text-xs text-[var(--cvd-muted)] font-mono">
                 Audited calculation of counterfactual power & feedstock gas saved when aborting unviable runs early.

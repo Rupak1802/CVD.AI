@@ -16,9 +16,6 @@ export default function GrowthAnalytics() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--cvd-border)] pb-4">
         <div>
           <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded text-[11px] font-mono tracking-wider font-semibold uppercase bg-amber-500/10 text-amber-600 border border-amber-500/20">
-              Module 8 • CVD.AI & Advanced
-            </span>
             <span className="text-xs text-[var(--cvd-muted)] font-mono">Historical Batches, Yield & Golden Runs</span>
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-[var(--cvd-charcoal)] mt-1">
@@ -49,7 +46,7 @@ export default function GrowthAnalytics() {
         <div className="panel p-6 space-y-4">
           <div className="flex items-center justify-between border-b border-[var(--cvd-border)] pb-3">
             <h3 className="text-sm font-semibold uppercase tracking-wider text-[var(--cvd-charcoal)] font-mono">
-              Historical As-Grown Brown Rate vs. Total Batches (L-05 Target: &lt;15%)
+              Historical As-Grown Brown Rate vs. Total Batches ( Target: &lt;15%)
             </h3>
             <span className="text-xs text-[var(--cvd-muted)] font-mono">India Industry Avg: 60–70%</span>
           </div>
@@ -77,7 +74,7 @@ export default function GrowthAnalytics() {
           </div>
 
           <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs font-mono text-emerald-800 flex items-center justify-between">
-            <span><strong>CVD.AI Impact:</strong> Brown rate reduced from 68.2% in June to 46.1% in November through closed-loop stoichiometric drift prevention.</span>
+            <span><strong>Seedsight Impact:</strong> Brown rate reduced from 68.2% in June to 46.1% in November through closed-loop stoichiometric drift prevention.</span>
             <span className="font-bold">+12.4% Yield Gain</span>
           </div>
         </div>

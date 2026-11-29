@@ -15,9 +15,6 @@ export default function ReportsCenter() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--cvd-border)] pb-4">
         <div>
           <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded text-[11px] font-mono tracking-wider font-semibold uppercase bg-blue-500/10 text-blue-600 border border-blue-500/20">
-              Module 15 • CVD.AI & L-05
-            </span>
             <span className="text-xs text-[var(--cvd-muted)] font-mono">Traceable Operational & Certification Reports</span>
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-[var(--cvd-charcoal)] mt-1">
@@ -39,7 +36,7 @@ export default function ReportsCenter() {
             onClick={() => setActiveTab('INDUSTRIAL_CERT')}
             className={`px-3 py-1.5 rounded-lg transition-all ${activeTab === 'INDUSTRIAL_CERT' ? 'bg-[var(--cvd-gold)] text-white font-semibold' : 'text-[var(--cvd-muted)] hover:text-[var(--cvd-charcoal)]'}`}
           >
-            Industrial Defect Spec (L-05)
+            Industrial Defect Spec
           </button>
         </div>
       </div>
@@ -82,7 +79,7 @@ export default function ReportsCenter() {
           </div>
         </div>
       ) : (
-        /* Industrial Defect Certification View (Module 15 / L-05 Core Requirement) */
+        /* Industrial Defect Certification View (Module 15 /  Core Requirement) */
         <div className="panel p-6 space-y-6 border-t-4 border-t-[var(--cvd-gold)]">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--cvd-border)] pb-4">
             <div>

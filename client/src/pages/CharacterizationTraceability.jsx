@@ -20,9 +20,6 @@ export default function CharacterizationTraceability() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--cvd-border)] pb-4">
         <div>
           <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded text-[11px] font-mono tracking-wider font-semibold uppercase bg-indigo-500/10 text-indigo-600 border border-indigo-500/20">
-              Module 17 • CVD.AI & L-05
-            </span>
             <span className="text-xs text-[var(--cvd-muted)] font-mono">Foundational Traceability & Lab Characterization</span>
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-[var(--cvd-charcoal)] mt-1">
@@ -45,7 +42,7 @@ export default function CharacterizationTraceability() {
             onClick={() => setActiveTab('CERTS')}
             className={`px-3 py-1.5 rounded-lg transition-all ${activeTab === 'CERTS' ? 'bg-[var(--cvd-gold)] text-white font-semibold' : 'text-[var(--cvd-muted)] hover:text-[var(--cvd-charcoal)]'}`}
           >
-            Industrial Certifications (L-05)
+            Industrial Certifications
           </button>
           <button
             onClick={() => setActiveTab('IMPORT')}
@@ -180,7 +177,7 @@ export default function CharacterizationTraceability() {
           </div>
         </div>
       ) : activeTab === 'CERTS' ? (
-        /* Industrial Certifications View (L-05) */
+        /* Industrial Certifications View */
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {INDUSTRIAL_CERTIFICATIONS.map((cert) => (
             <motion.div

@@ -37,9 +37,6 @@ export default function BatchComparison() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--cvd-border)] pb-4">
         <div>
           <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded text-[11px] font-mono tracking-wider font-semibold uppercase bg-blue-500/10 text-blue-600 border border-blue-500/20">
-              Module 13 • CVD.AI & Advanced
-            </span>
             <span className="text-xs text-[var(--cvd-muted)] font-mono">Comparative & Multi-Batch Intelligence</span>
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-[var(--cvd-charcoal)] mt-1">

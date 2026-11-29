@@ -110,9 +110,6 @@ export default function LiveMonitoring() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--cvd-border)] pb-3">
         <div>
           <div className="flex items-center gap-2">
-            <span className="px-2 py-0.5 rounded text-[10px] font-mono font-semibold uppercase bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
-              Module 2 • CVD.AI & L-05
-            </span>
             <span className="text-xs text-[var(--cvd-muted)] font-mono">Live Telemetry & OES</span>
           </div>
           <h1 className="text-xl font-bold tracking-tight text-[var(--cvd-charcoal)] mt-0.5">
@@ -197,10 +194,10 @@ export default function LiveMonitoring() {
           </div>
         </div>
 
-        {/* OES Ratio (L-05) */}
+        {/* OES Ratio */}
         <div className="panel p-3">
           <div className="flex items-center justify-between text-xs text-[var(--cvd-muted)] font-mono">
-            <span>OES CH/Hα (L-05)</span>
+            <span>OES CH/Hα</span>
             <Activity className="w-3.5 h-3.5 text-indigo-600" />
           </div>
           <div className="text-xl font-bold font-mono mt-0.5 text-indigo-600">

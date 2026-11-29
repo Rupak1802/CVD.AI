@@ -20,9 +20,6 @@ export default function EarlyWarningCenter() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--cvd-border)] pb-3">
         <div>
           <div className="flex items-center gap-2">
-            <span className="px-2 py-0.5 rounded text-[10px] font-mono font-semibold uppercase bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20">
-              Module 4 • CVD.AI & L-05
-            </span>
             <span className="text-xs text-[var(--cvd-muted)] font-mono">3–6h Defect Lead Time</span>
           </div>
           <h1 className="text-xl font-bold tracking-tight text-[var(--cvd-charcoal)] mt-0.5">
@@ -53,7 +50,7 @@ export default function EarlyWarningCenter() {
         <div className="flex items-center gap-2.5">
           <Clock className="w-4 h-4 text-amber-600 flex-shrink-0" />
           <div>
-            <strong className="text-[var(--cvd-charcoal)]">L-05 Target Lead Time: 3–6 Hours</strong>
+            <strong className="text-[var(--cvd-charcoal)]"> Target Lead Time: 3–6 Hours</strong>
             <span className="text-[var(--cvd-muted)] ml-2">Flags developing defect regimes prior to crystal coloration.</span>
           </div>
         </div>
