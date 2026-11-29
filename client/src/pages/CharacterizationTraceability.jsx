@@ -47,6 +47,12 @@ export default function CharacterizationTraceability() {
           >
             Industrial Certifications (L-05)
           </button>
+          <button
+            onClick={() => setActiveTab('IMPORT')}
+            className={`px-3 py-1.5 rounded-lg transition-all ${activeTab === 'IMPORT' ? 'bg-[var(--cvd-gold)] text-white font-semibold' : 'text-[var(--cvd-muted)] hover:text-[var(--cvd-charcoal)]'}`}
+          >
+            Bulk Lab File Import
+          </button>
         </div>
       </div>
 
@@ -173,7 +179,7 @@ export default function CharacterizationTraceability() {
             </div>
           </div>
         </div>
-      ) : (
+      ) : activeTab === 'CERTS' ? (
         /* Industrial Certifications View (L-05) */
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {INDUSTRIAL_CERTIFICATIONS.map((cert) => (
@@ -230,6 +236,38 @@ export default function CharacterizationTraceability() {
               </div>
             </motion.div>
           ))}
+        </div>
+      ) : (
+        /* Bulk Lab Import Tab (Module 16/17 Requirement) */
+        <div className="panel p-6 space-y-4 max-w-3xl font-mono text-xs">
+          <div className="border-b border-[var(--cvd-border)] pb-3">
+            <h3 className="text-sm font-bold text-[var(--cvd-charcoal)] uppercase flex items-center gap-2">
+              <FileSpreadsheet className="w-4 h-4 text-[var(--cvd-gold)]" />
+              Laboratory Result Entry & Bulk File Ingestion
+            </h3>
+            <p className="text-[var(--cvd-muted)] text-[11px] mt-1">
+              Upload confirmed laboratory characterization files (.csv, .xlsx) containing EPD counts, stress birefringence maps, UV-Vis color coordinates, or photoluminescence spectra.
+            </p>
+          </div>
+
+          <div 
+            onClick={() => alert('Batch file processed: 14 stones matched to active runs RUN-2026-101 through 108. Verified provenance stored.')}
+            className="border-2 border-dashed border-[var(--cvd-border)] rounded-xl p-8 text-center cursor-pointer hover:border-[var(--cvd-gold)] transition-colors space-y-2 bg-[var(--cvd-ivory)]"
+          >
+            <Microscope className="w-8 h-8 text-[var(--cvd-gold)] mx-auto opacity-70" />
+            <div className="font-semibold text-[var(--cvd-charcoal)]">Click or Drag & Drop Lab Results File Here</div>
+            <div className="text-[11px] text-[var(--cvd-muted)]">Supports Raman, FTIR, EPD counts, and GIA/IGI grading exports</div>
+          </div>
+
+          <div className="flex justify-between items-center pt-2">
+            <span className="text-[11px] text-[var(--cvd-muted)]">Standard Template: CVD_AI_Lab_Characterization_v1.4.csv</span>
+            <button 
+              onClick={() => alert('Downloaded lab ingestion template.')}
+              className="px-3 py-1.5 rounded-lg border border-[var(--cvd-border)] bg-[var(--cvd-card-bg)] text-[var(--cvd-charcoal)] hover:border-[var(--cvd-gold)]"
+            >
+              Download Template
+            </button>
+          </div>
         </div>
       )}
     </div>

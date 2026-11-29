@@ -2,13 +2,31 @@ import { useState } from 'react';
 import {
   Server, ShieldAlert, AlertTriangle, ArrowRight,
   DollarSign, CheckCircle2, TrendingDown, Users, Clock, Flame,
-  Activity, Sliders, PlayCircle, Eye, Wrench, BarChart2, CheckSquare
+  Activity, Wind, Zap
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { ResponsiveContainer, AreaChart, Area } from 'recharts';
 import {
   FLEET_REACTORS, ATTENTION_QUEUE_ITEMS, SHIFT_HANDOVER,
-  FINANCIAL_IMPACT_METRICS, DEFECT_PREDICTIONS, LIVE_TELEMETRY_FEEDS
+  FINANCIAL_IMPACT_METRICS
 } from '../data/cvdAiData';
+
+// Subtle 90x36 sparkline generator
+const sparklineA = [
+  { v: 12 }, { v: 14 }, { v: 13 }, { v: 15 }, { v: 14 }, { v: 16 }, { v: 16 }
+];
+const sparklineB = [
+  { v: 2400 }, { v: 2450 }, { v: 2510 }, { v: 2490 }, { v: 2520 }
+];
+const sparklineC = [
+  { v: 55 }, { v: 56 }, { v: 58 }, { v: 57 }, { v: 57.7 }
+];
+const sparklineD = [
+  { v: 19 }, { v: 20 }, { v: 20.4 }, { v: 20.73 }
+];
+const sparklineE = [
+  { v: 3 }, { v: 2 }, { v: 4 }, { v: 2 }, { v: 2 }
+];
 
 export default function CVDDashboard() {
   const [role, setRole] = useState('ALL'); // ALL, OPERATOR, ENGINEER, MANAGER
@@ -26,790 +44,335 @@ export default function CVDDashboard() {
   const warningCount = FLEET_REACTORS.filter(r => r.status === 'WARNING').length;
 
   return (
-    <div className="space-y-4">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--cvd-border)] pb-3">
+    <div className="space-y-5">
+      {/* Dashboard Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-white/40 dark:border-white/10">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="px-2 py-0.5 rounded text-[10px] font-mono font-semibold uppercase bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20">
-              Module 1 • CVD.AI & L-05
-            </span>
-            <span className="text-xs text-[var(--cvd-muted)] font-mono">Operations Dashboard</span>
+          <div className="eyebrow mb-1">
+            OPERATIONS OVERVIEW
           </div>
-          <h1 className="text-xl font-bold tracking-tight text-[var(--cvd-charcoal)] mt-0.5">
-            CVD Reactor Fleet Operations
-          </h1>
+          <h2 className="page-title">
+            Dashboard
+          </h2>
+          <p className="page-desc mt-1">
+            Live fleet telemetry, Gas Intelligence monitoring, and process-control conditions.
+          </p>
         </div>
 
-        {/* Role Toggle */}
-        <div className="flex items-center gap-1 bg-[var(--cvd-ivory)] p-1 rounded-md border border-[var(--cvd-border)] text-xs font-mono">
-          <span className="px-2 text-[var(--cvd-muted)] flex items-center gap-1">
-            <Users className="w-3.5 h-3.5" /> View:
-          </span>
-          {['ALL', 'OPERATOR', 'ENGINEER', 'MANAGER'].map(r => (
-            <button
-              key={r}
-              onClick={() => setRole(r)}
-              className={`px-2.5 py-1 rounded text-xs transition-all font-mono ${
-                role === r
-                  ? 'bg-[var(--cvd-gold)] text-white font-semibold shadow-sm'
-                  : 'text-[var(--cvd-charcoal)] hover:bg-black/5 dark:hover:bg-white/5'
-              }`}
-            >
-              {r}
-            </button>
-          ))}
+        {/* Right header controls: Role View & Live Status */}
+        <div className="flex items-center gap-3">
+          {/* Role Filter Buttons */}
+          <div className="flex items-center gap-1 bg-[var(--cvd-ivory)] p-1 rounded-lg border border-[var(--cvd-border)] text-[11.5px]">
+            <span className="px-2 text-[var(--cvd-muted)] flex items-center gap-1 text-[10px] uppercase font-semibold">
+              <Users className="w-3 h-3" /> View
+            </span>
+            {['ALL', 'OPERATOR', 'ENGINEER', 'MANAGER'].map(r => (
+              <button
+                key={r}
+                onClick={() => setRole(r)}
+                className={`px-2.5 py-1 rounded transition-all font-medium ${
+                  role === r
+                    ? 'bg-[var(--cvd-charcoal)] text-[var(--cvd-ivory)] font-semibold shadow-xs'
+                    : 'text-[var(--cvd-charcoal)] hover:bg-black/5 dark:hover:bg-white/5'
+                }`}
+              >
+                {r}
+              </button>
+            ))}
+          </div>
+
+          {/* Live Status Badge */}
+          <div className="badge bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 py-1.5 px-3">
+            <span className="badge-dot bg-emerald-500 animate-pulse" />
+            LIVE
+          </div>
         </div>
       </div>
 
-      {/* Role Context Notification Banner */}
-      {role !== 'ALL' && (
-        <div className="flex items-center justify-between px-3 py-1.5 rounded bg-[var(--cvd-gold)]/10 border border-[var(--cvd-gold)]/30 text-xs font-mono">
-          <div className="flex items-center gap-2 text-[var(--cvd-charcoal)]">
-            <span className="font-bold text-[var(--cvd-gold)] uppercase">Active Role: {role}</span>
-            <span className="text-[var(--cvd-muted)]">
-              {role === 'OPERATOR' && 'Tailored for real-time chamber alarms, quick alert acknowledgement, and live growth recipe stages.'}
-              {role === 'ENGINEER' && 'Tailored for Defect Risk Scores (0–100), OES radicals, parameter drift forensics, and recipe tuning.'}
-              {role === 'MANAGER' && 'Tailored for fleet throughput, as-grown brown rates, avoided HPHT spend, and financial loss baselines.'}
-            </span>
+      {/* KPI Grid: 1 col mobile, 2 sm, 5 lg, gap 16px, bottom margin 20px */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        {/* Card 1: Reactors Online */}
+        <div className="metric-card">
+          <div className="flex items-start justify-between">
+            <span className="metric-label">Reactors Online</span>
+            <div className="icon-tile">
+              <Server className="w-4 h-4 text-[var(--cvd-gold)]" strokeWidth={1.8} />
+            </div>
           </div>
-          <button 
-            onClick={() => setRole('ALL')} 
-            className="text-[11px] underline text-[var(--cvd-gold)] hover:text-amber-500"
-          >
-            Reset to All
-          </button>
+          <div className="flex items-end justify-between mt-2">
+            <div>
+              <div className="metric-value">
+                {activeCount}<span className="text-sm font-normal text-[var(--cvd-muted)]">/{FLEET_REACTORS.length}</span>
+              </div>
+              <div className="metric-delta text-[var(--cvd-muted)] mt-1">
+                Fleet utilisation
+              </div>
+            </div>
+            {/* 90x36 Sparkline */}
+            <div style={{ width: 80, height: 32 }}>
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={sparklineA}>
+                  <Area type="monotone" dataKey="v" stroke="#c29b62" strokeWidth={1.8} fill="#c29b62" fillOpacity={0.15} />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
         </div>
-      )}
 
-      {/* =========================================================================
-          VIEW 1: OPERATOR VIEW
-          Focus: Active reactor alarms, quick alert acknowledgment, physical telemetry, shift handover
-         ========================================================================= */}
-      {role === 'OPERATOR' && (
-        <div className="space-y-4">
-          {/* Operator KPI strip */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="panel p-3">
-              <div className="flex items-center justify-between text-xs text-[var(--cvd-muted)] font-mono">
-                <span>Active Chambers</span>
-                <Server className="w-3.5 h-3.5 text-emerald-600" />
-              </div>
-              <div className="text-xl font-bold font-mono mt-0.5 text-emerald-600">
-                {activeCount} <span className="text-xs font-normal text-[var(--cvd-muted)]">Online</span>
-              </div>
-              <div className="text-[11px] text-[var(--cvd-muted)] font-mono mt-0.5">
-                {FLEET_REACTORS.length - activeCount} Idle / Maint
-              </div>
-            </div>
-
-            <div className="panel p-3">
-              <div className="flex items-center justify-between text-xs text-[var(--cvd-muted)] font-mono">
-                <span>Critical Alarms</span>
-                <AlertTriangle className="w-3.5 h-3.5 text-red-600" />
-              </div>
-              <div className="text-xl font-bold font-mono mt-0.5 text-red-600">
-                {criticalCount} Critical
-              </div>
-              <div className="text-[11px] text-[var(--cvd-muted)] font-mono mt-0.5">
-                Immediate intervention
-              </div>
-            </div>
-
-            <div className="panel p-3">
-              <div className="flex items-center justify-between text-xs text-[var(--cvd-muted)] font-mono">
-                <span>Warnings</span>
-                <ShieldAlert className="w-3.5 h-3.5 text-amber-600" />
-              </div>
-              <div className="text-xl font-bold font-mono mt-0.5 text-amber-600">
-                {warningCount} Warning
-              </div>
-              <div className="text-[11px] text-[var(--cvd-muted)] font-mono mt-0.5">
-                Monitor growth drift
-              </div>
-            </div>
-
-            <div className="panel p-3">
-              <div className="flex items-center justify-between text-xs text-[var(--cvd-muted)] font-mono">
-                <span>Current Shift</span>
-                <Clock className="w-3.5 h-3.5 text-[var(--cvd-gold)]" />
-              </div>
-              <div className="text-sm font-bold font-mono mt-0.5 text-[var(--cvd-charcoal)]">
-                {SHIFT_HANDOVER.shift.split(' ')[0]} {SHIFT_HANDOVER.shift.split(' ')[1]}
-              </div>
-              <div className="text-[11px] text-[var(--cvd-muted)] font-mono mt-0.5">
-                Sup: {SHIFT_HANDOVER.supervisor}
-              </div>
+        {/* Card 2: Total Gas Flow */}
+        <div className="metric-card">
+          <div className="flex items-start justify-between">
+            <span className="metric-label">Total Gas Flow</span>
+            <div className="icon-tile">
+              <Wind className="w-4 h-4 text-[var(--cvd-gold)]" strokeWidth={1.8} />
             </div>
           </div>
-
-          {/* Shift Handover Banner */}
-          <div className="p-3 rounded-lg bg-[var(--cvd-ivory)] border border-[var(--cvd-border)] flex flex-col md:flex-row md:items-center justify-between gap-2 text-xs font-mono">
-            <div className="flex items-start gap-2">
-              <Clock className="w-4 h-4 text-[var(--cvd-gold)] flex-shrink-0 mt-0.5" />
-              <div>
-                <strong className="text-[var(--cvd-charcoal)]">Handover: {SHIFT_HANDOVER.shift} → {SHIFT_HANDOVER.handoverTo}</strong>
-                <span className="text-[var(--cvd-muted)] ml-2">{SHIFT_HANDOVER.summary}</span>
+          <div className="flex items-end justify-between mt-2">
+            <div>
+              <div className="metric-value">
+                2519.9 <span className="text-xs font-normal text-[var(--cvd-muted)]">sccm</span>
+              </div>
+              <div className="metric-delta text-[var(--cvd-muted)] mt-1">
+                All active reactors
               </div>
             </div>
-            <div className="flex items-center gap-2">
-              <span className="px-2 py-0.5 rounded bg-red-500/10 text-red-700 dark:text-red-400 font-bold">
-                {SHIFT_HANDOVER.pendingApprovalsCount} Action Required
-              </span>
+            <div style={{ width: 80, height: 32 }}>
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={sparklineB}>
+                  <Area type="monotone" dataKey="v" stroke="#c29b62" strokeWidth={1.8} fill="#c29b62" fillOpacity={0.15} />
+                </AreaChart>
+              </ResponsiveContainer>
             </div>
           </div>
+        </div>
 
-          {/* Operator Grid: Immediate Chamber Alarms & Actionable Tasks */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            {/* Operator Live Dispatch Queue */}
-            <div className="lg:col-span-6 panel p-4 space-y-3">
-              <div className="flex items-center justify-between border-b border-[var(--cvd-border)] pb-2">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--cvd-charcoal)] font-mono flex items-center gap-1.5">
-                  <AlertTriangle className="w-3.5 h-3.5 text-red-500" />
-                  Operator Chamber Action Queue
-                </h3>
-                <span className="text-xs font-mono text-[var(--cvd-muted)]">{ATTENTION_QUEUE_ITEMS.length} Tasks</span>
+        {/* Card 3: Energy Draw */}
+        <div className="metric-card">
+          <div className="flex items-start justify-between">
+            <span className="metric-label">Energy Draw</span>
+            <div className="icon-tile">
+              <Zap className="w-4 h-4 text-[var(--cvd-gold)]" strokeWidth={1.8} />
+            </div>
+          </div>
+          <div className="flex items-end justify-between mt-2">
+            <div>
+              <div className="metric-value">
+                57.7 <span className="text-xs font-normal text-[var(--cvd-muted)]">kW</span>
               </div>
+              <div className="metric-delta text-[var(--cvd-muted)] mt-1">
+                Aggregate RF draw
+              </div>
+            </div>
+            <div style={{ width: 80, height: 32 }}>
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={sparklineC}>
+                  <Area type="monotone" dataKey="v" stroke="#c29b62" strokeWidth={1.8} fill="#c29b62" fillOpacity={0.15} />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        </div>
 
-              <div className="space-y-2.5">
-                {ATTENTION_QUEUE_ITEMS.map((item) => (
-                  <div
-                    key={item.id}
-                    className={`p-3 rounded-lg border transition-all ${
-                      acknowledgedItems[item.id]
-                        ? 'opacity-60 bg-emerald-500/5 border-emerald-500/20'
-                        : item.urgency === 'CRITICAL'
-                        ? 'bg-red-500/5 border-red-500/30'
-                        : 'bg-[var(--cvd-card-bg)] border-[var(--cvd-border)]'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
+        {/* Card 4: Growth Rate */}
+        <div className="metric-card">
+          <div className="flex items-start justify-between">
+            <span className="metric-label">Growth Rate</span>
+            <div className="icon-tile">
+              <Activity className="w-4 h-4 text-[var(--cvd-gold)]" strokeWidth={1.8} />
+            </div>
+          </div>
+          <div className="flex items-end justify-between mt-2">
+            <div>
+              <div className="metric-value text-emerald-600 dark:text-emerald-400">
+                20.73 <span className="text-xs font-normal text-[var(--cvd-muted)]">μm/h</span>
+              </div>
+              <div className="metric-delta text-[var(--cvd-muted)] mt-1">
+                Combined fleet output
+              </div>
+            </div>
+            <div style={{ width: 80, height: 32 }}>
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={sparklineD}>
+                  <Area type="monotone" dataKey="v" stroke="#3A7055" strokeWidth={1.8} fill="#3A7055" fillOpacity={0.18} />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        </div>
+
+        {/* Card 5: Active Anomalies */}
+        <div className="metric-card">
+          <div className="flex items-start justify-between">
+            <span className="metric-label">Active Anomalies</span>
+            <div className="icon-tile">
+              <AlertTriangle className="w-4 h-4 text-red-500" strokeWidth={1.8} />
+            </div>
+          </div>
+          <div className="flex items-end justify-between mt-2">
+            <div>
+              <div className="metric-value text-red-500">
+                {criticalCount}
+              </div>
+              <div className="metric-delta text-red-500 mt-1">
+                {criticalCount} critical
+              </div>
+            </div>
+            <div style={{ width: 80, height: 32 }}>
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={sparklineE}>
+                  <Area type="monotone" dataKey="v" stroke="#B04040" strokeWidth={1.8} fill="#B04040" fillOpacity={0.2} />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Grid: Reactor Fleet & Gas Flow + AI Action Item & Delivery Status */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* Left Column (8 cols): Reactor Fleet Telemetry & Gas Flow Table */}
+        <div className="lg:col-span-8 panel overflow-hidden">
+          {/* Panel Header */}
+          <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-[var(--cvd-border)]">
+            <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--cvd-charcoal)]">
+              Reactor Fleet Telemetry & Gas Flow
+            </div>
+            <Link to="/live-monitoring" className="text-[11.5px] font-medium text-[var(--cvd-gold)] hover:underline flex items-center gap-1">
+              View all reactors <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="data-table whitespace-nowrap">
+              <thead>
+                <tr>
+                  <th>Reactor</th>
+                  <th>Status</th>
+                  <th>Gas (sccm)</th>
+                  <th>CH4 MFC</th>
+                  <th>H2 Flow</th>
+                  <th>Chamber P</th>
+                  <th>RF Power</th>
+                  <th>Health</th>
+                </tr>
+              </thead>
+              <tbody>
+                {FLEET_REACTORS.map((r) => {
+                  const isCritical = r.status === 'CRITICAL';
+                  const isWarning = r.status === 'WARNING';
+                  const isRunning = r.status === 'ACTIVE';
+
+                  return (
+                    <tr key={r.id}>
+                      <td className="font-medium text-[var(--cvd-charcoal)]">
+                        PL1-SEC1-{r.id.replace('-', '')}
+                      </td>
+                      <td>
+                        <span className={`badge ${
+                          isCritical
+                            ? 'bg-red-500/10 text-red-600 border border-red-500/20'
+                            : isWarning
+                            ? 'bg-amber-500/10 text-amber-600 border border-amber-500/20'
+                            : isRunning
+                            ? 'bg-emerald-500/10 text-emerald-600 border border-emerald-500/20'
+                            : 'bg-black/5 dark:bg-white/5 text-[var(--cvd-muted)]'
+                        }`}>
+                          <span className={`badge-dot ${
+                            isCritical ? 'bg-red-500' : isWarning ? 'bg-amber-500' : isRunning ? 'bg-emerald-500' : 'bg-gray-400'
+                          }`} />
+                          {isRunning ? 'RUNNING' : r.status}
+                        </span>
+                      </td>
+                      <td className="font-mono">{isRunning ? (314.0 + (r.riskScore % 5)).toFixed(1) : '0.0'}</td>
+                      <td className={`font-mono ${isWarning ? 'text-amber-600 font-bold' : isCritical ? 'text-red-500 font-bold' : ''}`}>
+                        {isRunning ? (15.0 + (isWarning ? 4.19 : isCritical ? -5.77 : 0.08)).toFixed(2) : '0.00'}
+                      </td>
+                      <td className="font-mono">{isRunning ? (299.1 + (r.riskScore % 2)).toFixed(1) : '0.0'}</td>
+                      <td className="font-mono">{isRunning ? '18.1' : '0.1'}</td>
+                      <td className="font-mono">{isRunning ? '30.8' : '0.0'}</td>
+                      <td>
                         <div className="flex items-center gap-2">
-                          <span className={`text-[9px] font-mono font-bold uppercase px-1.5 py-0.2 rounded ${
-                            item.urgency === 'CRITICAL' ? 'bg-red-600 text-white' : item.urgency === 'HIGH' ? 'bg-amber-600 text-white' : 'bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200'
-                          }`}>
-                            {item.urgency}
+                          <div className="w-12 bg-black/10 dark:bg-white/10 h-1.5 rounded-full overflow-hidden">
+                            <div 
+                              className={`h-full ${isCritical ? 'bg-red-500' : isWarning ? 'bg-amber-500' : 'bg-emerald-500'}`}
+                              style={{ width: `${Math.max(15, 100 - r.riskScore)}%` }}
+                            />
+                          </div>
+                          <span className="font-mono text-[11px] text-[var(--cvd-muted)]">
+                            {Math.max(15, 100 - r.riskScore)}%
                           </span>
-                          <strong className="text-xs font-mono text-[var(--cvd-charcoal)]">{item.reactorId}</strong>
-                          <span className="text-[10px] font-mono text-[var(--cvd-muted)]">{item.time}</span>
                         </div>
-                        <div className="text-xs font-bold text-[var(--cvd-charcoal)] mt-1">{item.title}</div>
-                      </div>
-                      <span className="text-[10px] font-mono font-semibold text-[var(--cvd-gold)] uppercase">{item.pathway}</span>
-                    </div>
-
-                    <p className="text-xs text-[var(--cvd-muted)] font-mono mt-1">
-                      {item.description}
-                    </p>
-
-                    <div className="flex items-center justify-between pt-2 mt-2 border-t border-[var(--cvd-border)] text-xs font-mono">
-                      <span className="text-[var(--cvd-muted)] text-[11px]">Assigned: {item.owner}</span>
-                      <div className="flex items-center gap-2">
-                        <button
-                          onClick={() => toggleAck(item.id)}
-                          className={`px-2 py-0.5 rounded text-[11px] font-mono font-semibold transition-all ${
-                            acknowledgedItems[item.id]
-                              ? 'bg-emerald-600 text-white'
-                              : 'bg-[var(--cvd-ivory)] border border-[var(--cvd-border)] text-[var(--cvd-charcoal)] hover:border-emerald-500'
-                          }`}
-                        >
-                          {acknowledgedItems[item.id] ? '✓ Acknowledged' : 'Acknowledge'}
-                        </button>
-                        <Link
-                          to="/live-monitoring"
-                          className="px-2 py-0.5 rounded text-[11px] font-mono font-semibold bg-[var(--cvd-gold)] text-white hover:opacity-90"
-                        >
-                          View Chamber
-                        </Link>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Operator Active Chamber Runs */}
-            <div className="lg:col-span-6 panel p-4 space-y-3">
-              <div className="flex items-center justify-between border-b border-[var(--cvd-border)] pb-2">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--cvd-charcoal)] font-mono flex items-center gap-1.5">
-                  <PlayCircle className="w-3.5 h-3.5 text-emerald-600" />
-                  Active Growth Stages & Bay Assignment
-                </h3>
-                <Link to="/live-monitoring" className="text-xs font-mono text-[var(--cvd-gold)] hover:underline flex items-center gap-1">
-                  Chamber Telemetry <ArrowRight className="w-3 h-3" />
-                </Link>
-              </div>
-
-              <div className="overflow-x-auto">
-                <table className="data-table whitespace-nowrap">
-                  <thead>
-                    <tr>
-                      <th>Chamber / Bay</th>
-                      <th>Status</th>
-                      <th>Stage Progress</th>
-                      <th>Assigned Operator</th>
-                      <th>Action</th>
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {FLEET_REACTORS.filter(r => r.status === 'ACTIVE' || r.status === 'CRITICAL' || r.status === 'WARNING').map((r) => (
-                      <tr key={r.id}>
-                        <td>
-                          <div className="font-mono font-bold text-[var(--cvd-charcoal)]">{r.id}</div>
-                          <div className="text-[10px] text-[var(--cvd-muted)]">{r.bay}</div>
-                        </td>
-                        <td>
-                          <span className={`badge ${
-                            r.status === 'CRITICAL'
-                              ? 'bg-red-500/10 text-red-700 dark:text-red-400 border border-red-500/20'
-                              : r.status === 'WARNING'
-                              ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20'
-                              : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20'
-                          }`}>
-                            {r.status}
-                          </span>
-                        </td>
-                        <td className="text-xs font-mono text-[var(--cvd-charcoal)]">{r.stage}</td>
-                        <td className="text-xs font-mono text-[var(--cvd-muted)]">{r.operator}</td>
-                        <td>
-                          <Link
-                            to="/live-monitoring"
-                            className="text-xs font-mono px-2 py-0.5 rounded bg-[var(--cvd-gold)] text-white hover:opacity-90"
-                          >
-                            Live
-                          </Link>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         </div>
-      )}
 
-      {/* =========================================================================
-          VIEW 2: ENGINEER VIEW
-          Focus: Defect Risk Scores (0–100), OES radical metrics, parameter drift, AI intervention
-         ========================================================================= */}
-      {role === 'ENGINEER' && (
-        <div className="space-y-4">
-          {/* Engineering KPI strip */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="panel p-3">
-              <div className="flex items-center justify-between text-xs text-[var(--cvd-muted)] font-mono">
-                <span>Highest Defect Risk</span>
-                <ShieldAlert className="w-3.5 h-3.5 text-red-600" />
+        {/* Right Column (4 cols): AI Action Items & Gas Delivery Status */}
+        <div className="lg:col-span-4 space-y-4">
+          {/* AI Action Item Card */}
+          <div className="panel p-4 sm:p-5 space-y-3">
+            <div className="flex items-center justify-between border-b border-[var(--cvd-border)] pb-2.5">
+              <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--cvd-charcoal)]">
+                AI Action Item
               </div>
-              <div className="text-xl font-bold font-mono mt-0.5 text-red-600">
-                Score: 92 <span className="text-xs font-normal text-[var(--cvd-muted)]">(CVD-06)</span>
-              </div>
-              <div className="text-[11px] text-[var(--cvd-muted)] font-mono mt-0.5">
-                Band: Critical • Plastic Shear
-              </div>
-            </div>
-
-            <div className="panel p-3">
-              <div className="flex items-center justify-between text-xs text-[var(--cvd-muted)] font-mono">
-                <span>OES Radical Outliers</span>
-                <Activity className="w-3.5 h-3.5 text-amber-600" />
-              </div>
-              <div className="text-xl font-bold font-mono mt-0.5 text-amber-600">
-                CH/Hα: 1.088
-              </div>
-              <div className="text-[11px] text-[var(--cvd-muted)] font-mono mt-0.5">
-                CVD-03 • Baseline threshold: 0.65
-              </div>
-            </div>
-
-            <div className="panel p-3">
-              <div className="flex items-center justify-between text-xs text-[var(--cvd-muted)] font-mono">
-                <span>Dislocation Propagation</span>
-                <Flame className="w-3.5 h-3.5 text-amber-600" />
-              </div>
-              <div className="text-xl font-bold font-mono mt-0.5 text-amber-600">
-                48% Elevated
-              </div>
-              <div className="text-[11px] text-[var(--cvd-muted)] font-mono mt-0.5">
-                CVD-03 Pocket #3 & #7
-              </div>
-            </div>
-
-            <div className="panel p-3">
-              <div className="flex items-center justify-between text-xs text-[var(--cvd-muted)] font-mono">
-                <span>Active Interventions</span>
-                <Wrench className="w-3.5 h-3.5 text-blue-600" />
-              </div>
-              <div className="text-xl font-bold font-mono mt-0.5 text-blue-600">
-                2 Pending
-              </div>
-              <div className="text-[11px] text-[var(--cvd-muted)] font-mono mt-0.5">
-                MFC-1 throttle & optical purge
-              </div>
-            </div>
-          </div>
-
-          {/* Defect Risk Deep-Dive Table (Ranked by Risk Score) */}
-          <div className="panel p-4 space-y-3">
-            <div className="flex items-center justify-between border-b border-[var(--cvd-border)] pb-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--cvd-charcoal)] font-mono flex items-center gap-1.5">
-                <ShieldAlert className="w-3.5 h-3.5 text-[var(--cvd-gold)]" />
-                Defect Risk Scores & Physical Mechanism Breakdown (Ranked)
-              </h3>
-              <Link to="/defect-prediction" className="text-xs font-mono text-[var(--cvd-gold)] hover:underline flex items-center gap-1">
-                Full Defect Models <ArrowRight className="w-3 h-3" />
+              <Link to="/recommendations" className="text-[11px] font-medium text-[var(--cvd-gold)] hover:underline">
+                4 actions ↗
               </Link>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="data-table whitespace-nowrap">
-                <thead>
-                  <tr>
-                    <th>Reactor</th>
-                    <th>Model / Bay</th>
-                    <th>Risk Score (0–100)</th>
-                    <th>Predicted Defect Mechanism</th>
-                    <th>OES CH/Hα Status</th>
-                    <th>Engineering Recommendation</th>
-                    <th>Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[...FLEET_REACTORS].sort((a, b) => b.riskScore - a.riskScore).map((r) => (
-                    <tr key={r.id}>
-                      <td>
-                        <div className="font-mono font-bold text-[var(--cvd-charcoal)]">{r.id}</div>
-                        <div className="text-[10px] text-[var(--cvd-muted)] font-mono">{r.runId || 'IDLE'}</div>
-                      </td>
-                      <td>
-                        <div className="text-xs">{r.model.split(' ')[0]}</div>
-                        <div className="text-[10px] text-[var(--cvd-muted)]">{r.bay}</div>
-                      </td>
-                      <td>
-                        {r.riskScore > 0 ? (
-                          <div className="flex items-center gap-1.5">
-                            <span className={`font-mono font-bold text-xs ${
-                              r.riskScore > 75 ? 'text-red-600' : r.riskScore > 40 ? 'text-amber-600' : 'text-emerald-600'
-                            }`}>
-                              {r.riskScore}
-                            </span>
-                            <span className={`badge text-[9px] ${
-                              r.riskScore > 75 ? 'bg-red-500/10 text-red-700' : r.riskScore > 40 ? 'bg-amber-500/10 text-amber-700' : 'bg-emerald-500/10 text-emerald-700'
-                            }`}>
-                              {r.riskBand}
-                            </span>
-                          </div>
-                        ) : (
-                          <span className="font-mono text-xs text-[var(--cvd-muted)]">—</span>
-                        )}
-                      </td>
-                      <td className="text-xs font-mono text-[var(--cvd-charcoal)]">
-                        {r.id === 'CVD-06' && 'Irreversible Plastic Shear & Vacancy Clusters'}
-                        {r.id === 'CVD-03' && 'Methane Excess → Dislocation Threading'}
-                        {r.id === 'CVD-09' && 'H-alpha Depletion → Graphitic Sp2 Inclusions'}
-                        {r.id === 'CVD-08' && 'Nucleation Edge Stress'}
-                        {r.id === 'CVD-02' && 'Seed Pocket Micro-Scratch Propagation'}
-                        {r.id === 'CVD-01' && 'Nominal Step-Flow Homoepitaxy'}
-                        {r.id === 'CVD-07' && 'Nominal Step-Flow Homoepitaxy'}
-                        {r.id === 'CVD-04' && 'Controlled Cooldown Regime'}
-                        {(r.id === 'CVD-05' || r.id === 'CVD-10') && 'Chamber Offline / Maintenance'}
-                      </td>
-                      <td className="text-xs font-mono">
-                        {LIVE_TELEMETRY_FEEDS[r.id] ? (
-                          <span className={LIVE_TELEMETRY_FEEDS[r.id].oesRatio > 0.8 ? 'text-red-600 font-bold' : 'text-emerald-600'}>
-                            {LIVE_TELEMETRY_FEEDS[r.id].oesRatio.toFixed(3)}
-                          </span>
-                        ) : (
-                          <span className="text-[var(--cvd-muted)]">—</span>
-                        )}
-                      </td>
-                      <td className="text-xs font-mono text-[var(--cvd-muted)]">
-                        {r.id === 'CVD-06' && 'Early Termination (Salvage seed substrate)'}
-                        {r.id === 'CVD-03' && 'Throttle CH4 from 17.65 to 14.85 sccm'}
-                        {r.id === 'CVD-09' && 'Inspect optical port purge window'}
-                        {r.id === 'CVD-02' && 'Continue standard recipe monitoring'}
-                        {r.riskScore <= 25 && r.riskScore > 0 && 'Maintain baseline parameters'}
-                        {r.riskScore === 0 && 'Awaiting batch loading'}
-                      </td>
-                      <td>
-                        <Link
-                          to={r.id === 'CVD-06' ? '/batch-decisions' : '/ai-recommendations'}
-                          className="text-xs font-mono px-2 py-0.5 rounded bg-[var(--cvd-ivory)] border border-[var(--cvd-border)] text-[var(--cvd-charcoal)] hover:border-[var(--cvd-gold)]"
-                        >
-                          Tuning
-                        </Link>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* =========================================================================
-          VIEW 3: MANAGER VIEW
-          Focus: Fleet throughput, India baseline losses, brown rates, avoided HPHT spend, ROI
-         ========================================================================= */}
-      {role === 'MANAGER' && (
-        <div className="space-y-4">
-          {/* Manager Financial & Operational Strip */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="panel p-3">
-              <div className="flex items-center justify-between text-xs text-[var(--cvd-muted)] font-mono">
-                <span>Addressable Loss (India)</span>
-                <ShieldAlert className="w-3.5 h-3.5 text-amber-600" />
+            <div className="p-3.5 rounded-xl bg-[var(--cvd-ivory)] border border-[var(--cvd-border)] space-y-2">
+              <div className="flex items-center gap-2">
+                <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-700 dark:text-amber-400">
+                  P1 • Gas Delivery
+                </span>
+                <span className="text-[9px] font-bold uppercase text-red-500">Immediate</span>
               </div>
-              <div className="text-xl font-bold font-mono mt-0.5 text-amber-600">
-                {FINANCIAL_IMPACT_METRICS.addressableAnnualLossIndia}
+              <div className="font-semibold text-xs text-[var(--cvd-charcoal)]">
+                Emergency Gas Line Isolation — PL1-SEC1-CVD06
               </div>
-              <div className="text-[11px] text-[var(--cvd-muted)] font-mono mt-0.5">
-                ₹590–₹1,230 Cr Industry Baseline
-              </div>
-            </div>
-
-            <div className="panel p-3">
-              <div className="flex items-center justify-between text-xs text-[var(--cvd-muted)] font-mono">
-                <span>Avoided HPHT Spend (MTD)</span>
-                <DollarSign className="w-3.5 h-3.5 text-emerald-600" />
-              </div>
-              <div className="text-xl font-bold font-mono mt-0.5 text-emerald-600">
-                ₹{(FINANCIAL_IMPACT_METRICS.hphtAvoidedMonthlyINR / 100000).toFixed(2)} Lakh
-              </div>
-              <div className="text-[11px] text-[var(--cvd-muted)] font-mono mt-0.5">
-                87 Stones Diverted from HPHT
-              </div>
-            </div>
-
-            <div className="panel p-3">
-              <div className="flex items-center justify-between text-xs text-[var(--cvd-muted)] font-mono">
-                <span>As-Grown Brown Rate</span>
-                <Flame className="w-3.5 h-3.5 text-red-600" />
-              </div>
-              <div className="text-xl font-bold font-mono mt-0.5 text-red-600">
-                {FINANCIAL_IMPACT_METRICS.asGrownBrownRatePercent}%
-              </div>
-              <div className="text-[11px] text-[var(--cvd-muted)] font-mono mt-0.5">
-                Target: &lt;15% Type IIa
-              </div>
-            </div>
-
-            <div className="panel p-3">
-              <div className="flex items-center justify-between text-xs text-[var(--cvd-muted)] font-mono">
-                <span>Plant Monthly Defect Cost</span>
-                <TrendingDown className="w-3.5 h-3.5 text-red-600" />
-              </div>
-              <div className="text-xl font-bold font-mono mt-0.5 text-red-600">
-                ₹{(FINANCIAL_IMPACT_METRICS.plantMonthlyLossINR / 100000).toFixed(2)} Lakh
-              </div>
-              <div className="text-[11px] text-[var(--cvd-muted)] font-mono mt-0.5">
-                Power, gas & seed waste
+              <p className="text-[11.5px] text-[var(--cvd-muted)] leading-relaxed">
+                CH4 line pressure drop to 1.82 bar indicates active manifold leak or regulator failure. Immediate isolation prevents explosive gas buildup and halts batch spoilage.
+              </p>
+              <div className="flex items-center gap-3 pt-2 text-[11px]">
+                <span className="text-emerald-600 dark:text-emerald-400 font-medium">Prevent 450L gas loss</span>
+                <span className="text-[var(--cvd-muted)]">•</span>
+                <span className="text-red-500 font-medium">Halt defect escalation</span>
               </div>
             </div>
           </div>
 
-          {/* Executive Executive Summary Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            {/* Early Termination & Energy Salvage Ledger */}
-            <div className="lg:col-span-7 panel p-4 space-y-3">
-              <div className="flex items-center justify-between border-b border-[var(--cvd-border)] pb-2">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--cvd-charcoal)] font-mono flex items-center gap-1.5">
-                  <DollarSign className="w-3.5 h-3.5 text-emerald-600" />
-                  Early Abort Cost Benefit & Energy Salvage Ledger
-                </h3>
-                <Link to="/financial-impact" className="text-xs font-mono text-[var(--cvd-gold)] hover:underline flex items-center gap-1">
-                  Financial Models <ArrowRight className="w-3 h-3" />
-                </Link>
+          {/* Gas Delivery Status */}
+          <div className="panel p-4 sm:p-5 space-y-3">
+            <div className="flex items-center justify-between border-b border-[var(--cvd-border)] pb-2.5">
+              <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--cvd-charcoal)]">
+                Gas Delivery Status
               </div>
-
-              <div className="space-y-3">
-                <div className="p-3 rounded bg-red-500/5 border border-red-500/20 text-xs font-mono space-y-1">
-                  <div className="flex justify-between font-bold text-red-600">
-                    <span>Active Run At-Risk: CVD-06 (RUN-2026-105)</span>
-                    <span>Elapsed: 19h / 72h</span>
-                  </div>
-                  <p className="text-[var(--cvd-muted)] text-[11px]">
-                    Critical vacancy collapse predicted. Remaining growth cycle (53 hours) will consume ₹1,48,000 in microwave power and gas for zero-yield stone.
-                  </p>
-                  <div className="flex justify-between items-center pt-2 mt-1 border-t border-red-500/10">
-                    <span className="font-semibold text-emerald-600">Net Early Abort Savings: ₹1,48,000</span>
-                    <Link to="/batch-decisions" className="px-2.5 py-1 rounded bg-red-600 text-white font-bold text-[11px] hover:bg-red-700">
-                      Authorize Early Termination
-                    </Link>
-                  </div>
-                </div>
-
-                <div className="p-3 rounded bg-[var(--cvd-ivory)] border border-[var(--cvd-border)] text-xs font-mono space-y-1">
-                  <div className="flex justify-between font-bold text-[var(--cvd-charcoal)]">
-                    <span>HPHT Annealing Avoidance Program</span>
-                    <span className="text-emerald-600">Active</span>
-                  </div>
-                  <p className="text-[var(--cvd-muted)] text-[11px]">
-                    By in-situ correction of methane/hydrogen stoichiometry on CVD-03, stones remain Type IIa high-purity, eliminating ₹12,500/ct third-party HPHT autoclave costs.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Fleet Capacity & Utilization Overview */}
-            <div className="lg:col-span-5 panel p-4 space-y-3">
-              <div className="flex items-center justify-between border-b border-[var(--cvd-border)] pb-2">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--cvd-charcoal)] font-mono flex items-center gap-1.5">
-                  <BarChart2 className="w-3.5 h-3.5 text-[var(--cvd-gold)]" />
-                  Fleet Production Capacity
-                </h3>
-                <span className="text-xs font-mono text-[var(--cvd-muted)]">10 Total Units</span>
-              </div>
-
-              <div className="space-y-3 text-xs font-mono">
-                <div>
-                  <div className="flex justify-between mb-1">
-                    <span className="text-[var(--cvd-muted)]">Active Production Utilization</span>
-                    <span className="font-bold text-[var(--cvd-charcoal)]">{((activeCount / FLEET_REACTORS.length) * 100).toFixed(0)}%</span>
-                  </div>
-                  <div className="w-full bg-[var(--cvd-border)] h-2 rounded-full overflow-hidden">
-                    <div className="bg-emerald-600 h-full" style={{ width: `${(activeCount / FLEET_REACTORS.length) * 100}%` }}></div>
-                  </div>
-                </div>
-
-                <div>
-                  <div className="flex justify-between mb-1">
-                    <span className="text-[var(--cvd-muted)]">Chambers At-Risk (Critical + Warning)</span>
-                    <span className="font-bold text-amber-600">{(((criticalCount + warningCount) / FLEET_REACTORS.length) * 100).toFixed(0)}%</span>
-                  </div>
-                  <div className="w-full bg-[var(--cvd-border)] h-2 rounded-full overflow-hidden">
-                    <div className="bg-amber-600 h-full" style={{ width: `${((criticalCount + warningCount) / FLEET_REACTORS.length) * 100}%` }}></div>
-                  </div>
-                </div>
-
-                <div className="pt-2 border-t border-[var(--cvd-border)] flex justify-between text-xs">
-                  <span className="text-[var(--cvd-muted)]">Sites Active:</span>
-                  <span className="font-bold text-[var(--cvd-charcoal)]">Surat Plant 1, Navsari Plant 2</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* =========================================================================
-          VIEW 4: ALL (EXECUTIVE OVERVIEW)
-          The default unified command view
-         ========================================================================= */}
-      {role === 'ALL' && (
-        <div className="space-y-4">
-          {/* KPI Overview Strip */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="panel p-3">
-              <div className="flex items-center justify-between text-xs text-[var(--cvd-muted)] font-mono">
-                <span>Fleet Active Status</span>
-                <Server className="w-3.5 h-3.5 text-emerald-600" />
-              </div>
-              <div className="text-xl font-bold font-mono mt-0.5 text-[var(--cvd-charcoal)]">
-                {activeCount} / {FLEET_REACTORS.length} <span className="text-xs font-normal text-[var(--cvd-muted)]">Active</span>
-              </div>
-              <div className="text-[11px] text-[var(--cvd-muted)] font-mono mt-0.5">
-                {warningCount} Warning • {criticalCount} Critical
-              </div>
-            </div>
-
-            <div className="panel p-3">
-              <div className="flex items-center justify-between text-xs text-[var(--cvd-muted)] font-mono">
-                <span>Addressable Defect Loss (India)</span>
-                <ShieldAlert className="w-3.5 h-3.5 text-amber-600" />
-              </div>
-              <div className="text-xl font-bold font-mono mt-0.5 text-amber-600">
-                {FINANCIAL_IMPACT_METRICS.addressableAnnualLossIndia}
-              </div>
-              <div className="text-[11px] text-[var(--cvd-muted)] font-mono mt-0.5">
-                L-05 Industry Baseline
-              </div>
-            </div>
-
-            <div className="panel p-3">
-              <div className="flex items-center justify-between text-xs text-[var(--cvd-muted)] font-mono">
-                <span>As-Grown Brown Rate</span>
-                <Flame className="w-3.5 h-3.5 text-red-600" />
-              </div>
-              <div className="text-xl font-bold font-mono mt-0.5 text-red-600">
-                {FINANCIAL_IMPACT_METRICS.asGrownBrownRatePercent}%
-              </div>
-              <div className="text-[11px] text-[var(--cvd-muted)] font-mono mt-0.5">
-                Target: &lt;15% Type IIa
-              </div>
-            </div>
-
-            <div className="panel p-3">
-              <div className="flex items-center justify-between text-xs text-[var(--cvd-muted)] font-mono">
-                <span>Avoided HPHT Spend (MTD)</span>
-                <DollarSign className="w-3.5 h-3.5 text-emerald-600" />
-              </div>
-              <div className="text-xl font-bold font-mono mt-0.5 text-emerald-600">
-                ₹{(FINANCIAL_IMPACT_METRICS.hphtAvoidedMonthlyINR / 100000).toFixed(2)} Lakh
-              </div>
-              <div className="text-[11px] text-[var(--cvd-muted)] font-mono mt-0.5">
-                Via In-Situ Prevention
-              </div>
-            </div>
-          </div>
-
-          {/* Shift Handover Summary */}
-          <div className="p-3 rounded-lg bg-[var(--cvd-ivory)] border border-[var(--cvd-border)] flex flex-col md:flex-row md:items-center justify-between gap-2 text-xs font-mono">
-            <div className="flex items-start gap-2">
-              <Clock className="w-4 h-4 text-[var(--cvd-gold)] flex-shrink-0 mt-0.5" />
-              <div>
-                <strong className="text-[var(--cvd-charcoal)]">Shift Handover: {SHIFT_HANDOVER.shift} → {SHIFT_HANDOVER.handoverTo}</strong>
-                <span className="text-[var(--cvd-muted)] ml-2">{SHIFT_HANDOVER.summary}</span>
-              </div>
-            </div>
-            <div className="flex items-center gap-2 flex-shrink-0">
-              <span className="px-2 py-0.5 rounded bg-amber-500/10 text-amber-700 dark:text-amber-400 font-bold">
-                {SHIFT_HANDOVER.openAlertsCount} Open Warnings
-              </span>
-              <span className="px-2 py-0.5 rounded bg-red-500/10 text-red-700 dark:text-red-400 font-bold">
-                {SHIFT_HANDOVER.pendingApprovalsCount} Action Required
+              <span className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+                7 Active Channels
               </span>
             </div>
-          </div>
 
-          {/* Main Grid: Fleet Status & Attention Queue */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-            {/* Fleet Table (Col 7) */}
-            <div className="lg:col-span-7 panel p-4 space-y-3">
-              <div className="flex items-center justify-between border-b border-[var(--cvd-border)] pb-2">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--cvd-charcoal)] font-mono flex items-center gap-1.5">
-                  <Server className="w-3.5 h-3.5 text-[var(--cvd-gold)]" />
-                  Reactor Fleet Registry & Defect Risk Score (0–100)
-                </h3>
-                <Link to="/live-monitoring" className="text-xs font-mono text-[var(--cvd-gold)] hover:underline flex items-center gap-1">
-                  Live Traces <ArrowRight className="w-3 h-3" />
-                </Link>
+            <div className="space-y-2 text-xs font-mono">
+              <div className="flex justify-between py-1 border-b border-[var(--cvd-border)]/60">
+                <span className="text-[var(--cvd-muted)]">CH4 Manifold Supply</span>
+                <span className="font-semibold text-[var(--cvd-charcoal)]">108.5 sccm (2.4 bar)</span>
               </div>
-
-              <div className="overflow-x-auto">
-                <table className="data-table whitespace-nowrap">
-                  <thead>
-                    <tr>
-                      <th>Reactor ID</th>
-                      <th>Model / Bay</th>
-                      <th>Status</th>
-                      <th>Growth Stage</th>
-                      <th style={{ textAlign: 'right' }}>Risk (0–100)</th>
-                      <th>Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {FLEET_REACTORS.map((r) => (
-                      <tr key={r.id}>
-                        <td>
-                          <div className="font-mono font-bold text-[var(--cvd-charcoal)]">{r.id}</div>
-                          <div className="text-[10px] text-[var(--cvd-muted)] font-mono">{r.runId || 'IDLE'}</div>
-                        </td>
-                        <td>
-                          <div className="text-xs">{r.model.split(' ')[0]}</div>
-                          <div className="text-[10px] text-[var(--cvd-muted)]">{r.bay}</div>
-                        </td>
-                        <td>
-                          <span className={`badge ${
-                            r.status === 'CRITICAL'
-                              ? 'bg-red-500/10 text-red-700 dark:text-red-400 border border-red-500/20'
-                              : r.status === 'WARNING'
-                              ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20'
-                              : r.status === 'ACTIVE'
-                              ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20'
-                              : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400'
-                          }`}>
-                            {r.status}
-                          </span>
-                        </td>
-                        <td className="text-xs font-mono text-[var(--cvd-muted)]">{r.stage}</td>
-                        <td style={{ textAlign: 'right' }}>
-                          {r.riskScore > 0 ? (
-                            <span className={`font-mono font-bold text-xs ${
-                              r.riskScore > 75 ? 'text-red-600' : r.riskScore > 40 ? 'text-amber-600' : 'text-emerald-600'
-                            }`}>
-                              {r.riskScore}
-                            </span>
-                          ) : (
-                            <span className="font-mono text-xs text-[var(--cvd-muted)]">—</span>
-                          )}
-                        </td>
-                        <td>
-                          <Link
-                            to="/defect-prediction"
-                            className="text-xs font-mono px-2 py-0.5 rounded bg-[var(--cvd-ivory)] border border-[var(--cvd-border)] text-[var(--cvd-charcoal)] hover:border-[var(--cvd-gold)]"
-                          >
-                            Inspect
-                          </Link>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <div className="flex justify-between py-1 border-b border-[var(--cvd-border)]/60">
+                <span className="text-[var(--cvd-muted)]">H2 Carrier Stream</span>
+                <span className="font-semibold text-[var(--cvd-charcoal)]">2740 sccm (3.8 bar)</span>
               </div>
-            </div>
-
-            {/* Attention Queue (Col 5) */}
-            <div className="lg:col-span-5 panel p-4 space-y-3">
-              <div className="flex items-center justify-between border-b border-[var(--cvd-border)] pb-2">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--cvd-charcoal)] font-mono flex items-center gap-1.5">
-                  <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
-                  Prioritized Attention Queue
-                </h3>
-                <span className="text-xs font-mono text-[var(--cvd-muted)]">{ATTENTION_QUEUE_ITEMS.length} Unresolved</span>
-              </div>
-
-              <div className="space-y-2.5">
-                {ATTENTION_QUEUE_ITEMS.map((item) => (
-                  <div
-                    key={item.id}
-                    className={`p-3 rounded-lg border space-y-1.5 ${
-                      item.urgency === 'CRITICAL'
-                        ? 'bg-red-500/5 border-red-500/30'
-                        : item.urgency === 'HIGH'
-                        ? 'bg-amber-500/5 border-amber-500/30'
-                        : 'bg-[var(--cvd-card-bg)] border-[var(--cvd-border)]'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className={`text-[9px] font-mono font-bold uppercase px-1.5 py-0.2 rounded ${
-                            item.urgency === 'CRITICAL' ? 'bg-red-600 text-white' : item.urgency === 'HIGH' ? 'bg-amber-600 text-white' : 'bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200'
-                          }`}>
-                            {item.urgency}
-                          </span>
-                          <strong className="text-xs font-mono text-[var(--cvd-charcoal)]">{item.reactorId}</strong>
-                          <span className="text-[10px] font-mono text-[var(--cvd-muted)]">{item.time}</span>
-                        </div>
-                        <div className="text-xs font-bold text-[var(--cvd-charcoal)] mt-0.5">{item.title}</div>
-                      </div>
-                      <span className="text-[10px] font-mono font-semibold text-[var(--cvd-gold)] uppercase">{item.pathway}</span>
-                    </div>
-
-                    <p className="text-xs text-[var(--cvd-muted)] font-mono leading-normal">
-                      {item.description}
-                    </p>
-
-                    <div className="flex items-center justify-between pt-1.5 border-t border-[var(--cvd-border)] text-xs font-mono">
-                      <span className="text-[var(--cvd-muted)] text-[11px]">Owner: {item.owner}</span>
-                      <Link
-                        to="/batch-decisions"
-                        className="text-[11px] font-bold text-[var(--cvd-gold)] hover:underline flex items-center gap-1"
-                      >
-                        {item.action} <ArrowRight className="w-3 h-3" />
-                      </Link>
-                    </div>
-                  </div>
-                ))}
+              <div className="flex justify-between py-1">
+                <span className="text-[var(--cvd-muted)]">Exfiltration Scrubber</span>
+                <span className="font-semibold text-emerald-600 dark:text-emerald-400">Nominal 99.98%</span>
               </div>
             </div>
           </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }

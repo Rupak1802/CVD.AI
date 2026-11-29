@@ -337,8 +337,14 @@ export default function ParameterSimulator() {
               <span className="text-[var(--cvd-muted)]">
                 Model: <strong>Random Forest + GNN Ensemble v2.4.1</strong>
               </span>
-              <button className="px-4 py-2 rounded-lg bg-[var(--cvd-gold)] text-white font-bold hover:opacity-90">
-                Promote to Recipe Proposal
+              <button 
+                onClick={() => {
+                  alert(`Promoted scenario settings (CH4: ${ch4.toFixed(1)} sccm, Temp: ${temp}°C, Power: ${power.toFixed(2)} kW) to AI Engineering Recommendation Queue.`);
+                }}
+                className="px-4 py-2 rounded-lg bg-[var(--cvd-gold)] text-white font-bold hover:opacity-90 flex items-center gap-1.5 transition-all"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                Promote to Formal Recommendation
               </button>
             </div>
           </div>

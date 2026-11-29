@@ -31,8 +31,13 @@ export default function RootCauseAnalysis() {
 
       {/* Five Root-Cause Categories Strip (L-05 Requirement) */}
       <div className="panel p-4 space-y-2">
-        <div className="text-xs font-semibold uppercase tracking-wider text-[var(--cvd-charcoal)] font-mono">
-          Five L-05 Root-Cause Diagnostic Categories
+        <div className="flex items-center justify-between">
+          <div className="text-xs font-semibold uppercase tracking-wider text-[var(--cvd-charcoal)] font-mono">
+            Five L-05 Root-Cause Diagnostic Categories
+          </div>
+          <span className="text-[11px] font-mono text-[var(--cvd-gold)]">
+            Module 9 Recurring-Cause Library Active
+          </span>
         </div>
         <div className="flex flex-wrap gap-2 pt-1">
           {ROOT_CAUSE_FIVE_CATEGORIES.map((cat, i) => (
