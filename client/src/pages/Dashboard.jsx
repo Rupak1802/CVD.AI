@@ -10,6 +10,7 @@ import {
   FLEET_REACTORS, ATTENTION_QUEUE_ITEMS, SHIFT_HANDOVER,
   FINANCIAL_IMPACT_METRICS
 } from '../data/cvdAiData';
+import { useCountUp } from '../hooks/useCountUp';
 
 // Subtle 90x36 sparkline generator
 const sparklineA = [
@@ -39,9 +40,16 @@ export default function CVDDashboard() {
     }));
   };
 
-  const activeCount = FLEET_REACTORS.filter(r => r.status === 'ACTIVE').length;
-  const criticalCount = FLEET_REACTORS.filter(r => r.status === 'CRITICAL').length;
-  const warningCount = FLEET_REACTORS.filter(r => r.status === 'WARNING').length;
+  const activeCountRaw = FLEET_REACTORS.filter(r => r.status === 'ACTIVE').length;
+  const criticalCountRaw = FLEET_REACTORS.filter(r => r.status === 'CRITICAL').length;
+  const warningCountRaw = FLEET_REACTORS.filter(r => r.status === 'WARNING').length;
+
+  // Animated Count-Up numbers starting from 0 and smoothly stopping at the target
+  const animatedActiveCount = useCountUp(activeCountRaw, 1000, 0);
+  const animatedGasFlow = useCountUp(2519.9, 1300, 1);
+  const animatedEnergyDraw = useCountUp(57.7, 1200, 1);
+  const animatedGrowthRate = useCountUp(20.73, 1400, 2);
+  const animatedCriticalCount = useCountUp(criticalCountRaw, 900, 0);
 
   return (
     <div className="space-y-5">
@@ -101,8 +109,8 @@ export default function CVDDashboard() {
           </div>
           <div className="flex items-end justify-between mt-2">
             <div>
-              <div className="metric-value">
-                {activeCount}<span className="text-sm font-normal text-[var(--cvd-muted)]">/{FLEET_REACTORS.length}</span>
+              <div className="metric-value font-mono">
+                {animatedActiveCount}<span className="text-sm font-normal text-[var(--cvd-muted)]">/{FLEET_REACTORS.length}</span>
               </div>
               <div className="metric-delta text-[var(--cvd-muted)] mt-1">
                 Fleet utilisation
@@ -129,8 +137,8 @@ export default function CVDDashboard() {
           </div>
           <div className="flex items-end justify-between mt-2">
             <div>
-              <div className="metric-value">
-                2519.9 <span className="text-xs font-normal text-[var(--cvd-muted)]">sccm</span>
+              <div className="metric-value font-mono">
+                {animatedGasFlow.toFixed(1)} <span className="text-xs font-normal text-[var(--cvd-muted)]">sccm</span>
               </div>
               <div className="metric-delta text-[var(--cvd-muted)] mt-1">
                 All active reactors
@@ -156,8 +164,8 @@ export default function CVDDashboard() {
           </div>
           <div className="flex items-end justify-between mt-2">
             <div>
-              <div className="metric-value">
-                57.7 <span className="text-xs font-normal text-[var(--cvd-muted)]">kW</span>
+              <div className="metric-value font-mono">
+                {animatedEnergyDraw.toFixed(1)} <span className="text-xs font-normal text-[var(--cvd-muted)]">kW</span>
               </div>
               <div className="metric-delta text-[var(--cvd-muted)] mt-1">
                 Aggregate RF draw
@@ -183,8 +191,8 @@ export default function CVDDashboard() {
           </div>
           <div className="flex items-end justify-between mt-2">
             <div>
-              <div className="metric-value text-emerald-600 dark:text-emerald-400">
-                20.73 <span className="text-xs font-normal text-[var(--cvd-muted)]">μm/h</span>
+              <div className="metric-value font-mono text-emerald-600 dark:text-emerald-400">
+                {animatedGrowthRate.toFixed(2)} <span className="text-xs font-normal text-[var(--cvd-muted)]">μm/h</span>
               </div>
               <div className="metric-delta text-[var(--cvd-muted)] mt-1">
                 Combined fleet output
@@ -210,11 +218,11 @@ export default function CVDDashboard() {
           </div>
           <div className="flex items-end justify-between mt-2">
             <div>
-              <div className="metric-value text-red-500">
-                {criticalCount}
+              <div className="metric-value font-mono text-red-500">
+                {animatedCriticalCount}
               </div>
               <div className="metric-delta text-red-500 mt-1">
-                {criticalCount} critical
+                {criticalCountRaw} critical
               </div>
             </div>
             <div style={{ width: 80, height: 32 }}>

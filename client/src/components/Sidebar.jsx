@@ -132,7 +132,7 @@ export default function Sidebar({ onClose }) {
           <div>
             {/* Brand wordmark: 14px, 700, -0.03em */}
             <div style={{ fontSize: 14, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--cvd-charcoal)', lineHeight: 1 }}>
-              Watt
+              Seedsight
             </div>
             {/* Subtitle: 9px UPPERCASE */}
             <div style={{ fontSize: 9, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--cvd-muted)', marginTop: 3 }}>
@@ -240,7 +240,7 @@ export default function Sidebar({ onClose }) {
             </span>
           </div>
           <div style={{ fontSize: 9.5, color: 'var(--cvd-muted)', marginTop: 2, paddingLeft: 12, fontFamily: 'var(--font-mono)' }}>
-            v1.0 • Watt Platform
+            v1.0 • Seedsight Platform
           </div>
         </div>
         <button

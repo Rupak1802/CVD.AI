@@ -35,7 +35,7 @@ function TopBar({ onMenuClick }) {
       </button>
       <div className="topbar-input-box">
         <Search style={{ width: 14, height: 14, color: 'var(--cvd-muted)', flexShrink: 0 }} />
-        <input type="text" placeholder="Search 17 CVD.AI modules, reactor telemetry, stone specs…" style={{
+        <input type="text" placeholder="Search Seedsight modules, reactor telemetry, stone specs…" style={{
           flex: 1, border: 'none', background: 'transparent', outline: 'none',
           fontSize: 13, color: 'var(--cvd-charcoal)', letterSpacing: '-0.01em',
           minWidth: 0,
