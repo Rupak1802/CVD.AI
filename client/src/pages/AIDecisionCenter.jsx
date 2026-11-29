@@ -1,114 +1,179 @@
-import { Cpu, TrendingUp, AlertTriangle, DollarSign, Leaf, Wrench, BarChart2, Zap } from 'lucide-react';
-import { AI_DECISIONS } from '../data/sampleData';
+import { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  Brain, AlertTriangle, ShieldCheck, Flame, Zap, DollarSign,
+  ArrowRight, CheckCircle2, XCircle, Sliders, Layers
+} from 'lucide-react';
+import {
+  BATCH_DECISION_PATHWAYS, EARLY_TERMINATION_TRIGGER_DATA,
+  AI_RECOMMENDATIONS_LIST
+} from '../data/cvdAiData';
 
-const CATEGORY_CFG = {
-  Energy:      { icon:Zap,          color:'var(--cvd-gold)',      bg:'rgba(184,147,90,0.08)',  border:'rgba(184,147,90,0.15)'  },
-  Maintenance: { icon:Wrench,       color:'var(--status-red)',    bg:'rgba(176,64,64,0.06)',   border:'rgba(176,64,64,0.12)'   },
-  Production:  { icon:BarChart2,    color:'var(--status-green)',  bg:'rgba(58,112,85,0.06)',   border:'rgba(58,112,85,0.12)'   },
-  Quality:     { icon:TrendingUp,   color:'var(--cvd-gold)',      bg:'rgba(184,147,90,0.06)',  border:'rgba(184,147,90,0.12)'  },
-  Cost:        { icon:DollarSign,   color:'var(--status-green)',  bg:'rgba(58,112,85,0.06)',   border:'rgba(58,112,85,0.12)'   },
-};
+export default function BatchDecisionCenter() {
+  const [activePathway, setActivePathway] = useState('ALL');
+  const [terminationApproved, setTerminationApproved] = useState(false);
 
-const RISK_COLOR = { LOW:'var(--status-green)', MEDIUM:'var(--status-amber)', HIGH:'var(--status-red)', CRITICAL:'var(--status-red)' };
+  const term = EARLY_TERMINATION_TRIGGER_DATA.activeTrigger;
 
-const INSIGHTS = [
-  { module:'Energy Analytics',           insight:'Fleet consuming avg 60.4 kW. PL1-SEC1-CVD03 & PL1-SEC1-CVD04 account for 35% of excess energy consumption.',    trend:'up'   },
-  { module:'Production Intelligence',    insight:'Daily output: 102 carats across fleet. PL1-SEC1-CVD07 leads at 19.8 ct with 96% utilisation.',    trend:'up'   },
-  { module:'Quality Intelligence',       insight:'Fleet avg quality: 84.2%. PL1-SEC1-CVD03 at 76% — below 80% threshold. Immediate parameter review needed.', trend:'down' },
-  { module:'Predictive Maintenance',     insight:'PL1-SEC1-CVD06 at 38% health. 62% failure probability within 8 days without intervention.',            trend:'down' },
-  { module:'Cost Intelligence',          insight:'Fleet avg cost/carat: ₹541. ₹125/carat saving potential identified across 3 optimisations.', trend:'up'   },
-  { module:'Sustainability',             insight:'CO₂ reduced 18% vs baseline since AI deployment. Renewable mix at 55% and improving.',       trend:'up'   },
-];
-
-export default function AIDecisionCenter() {
   return (
-    <div className="page min-w-0">
-      <header className="page-header">
+    <div className="space-y-6 animate-fade-in p-6">
+      {/* Top Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--cvd-border)] pb-4">
         <div>
-          <p className="eyebrow">Central intelligence layer</p>
-          <h2 className="page-title" style={{ marginTop:8 }}>AI Decision Center</h2>
-          <p className="page-description">Unified business intelligence combining energy, production, quality, maintenance, cost, and sustainability insights into prioritised executive actions.</p>
-        </div>
-        <div style={{ display:'flex', alignItems:'center', gap:7 }}>
-          <div style={{ width:8, height:8, borderRadius:'50%', background:'var(--cvd-gold)' }} />
-          <span style={{ fontSize:12, color:'var(--cvd-muted)' }}>AI synthesis active</span>
-        </div>
-      </header>
-
-      {/* Priority actions */}
-      <div style={{ marginBottom:24 }}>
-        <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:14 }}>
-          <div style={{ width:26, height:26, borderRadius:6, background:'var(--cvd-charcoal)', display:'flex', alignItems:'center', justifyContent:'center' }}>
-            <Cpu style={{ width:13, height:13, color:'var(--cvd-gold)' }} strokeWidth={1.5} />
+          <div className="flex items-center gap-2">
+            <span className="px-2.5 py-0.5 rounded text-[11px] font-mono tracking-wider font-semibold uppercase bg-indigo-500/10 text-indigo-600 border border-indigo-500/20">
+              Module 6 & 7 • CVD.AI & L-05
+            </span>
+            <span className="text-xs text-[var(--cvd-muted)] font-mono">Four Decision Pathways & Termination Governance</span>
           </div>
-          <h3 style={{ fontSize:13, fontWeight:700, color:'var(--cvd-charcoal)', textTransform:'uppercase', letterSpacing:'0.08em' }}>Priority Actions · {AI_DECISIONS.length} identified</h3>
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--cvd-charcoal)] mt-1">
+            Batch Decisions & Early Termination Engine
+          </h1>
+          <p className="text-sm text-[var(--cvd-muted)] mt-0.5">
+            Four governed operational pathways: Continue, Monitor, Intervene, or Terminate, with automated quality-versus-energy cost calculations.
+          </p>
         </div>
 
-        <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
-          {AI_DECISIONS.map((d, i) => {
-            const cfg = CATEGORY_CFG[d.category] || CATEGORY_CFG.Cost;
-            const Icon = cfg.icon;
-            return (
-              <div key={i} className="panel" style={{ borderLeft:`3px solid ${cfg.color}`, overflow:'hidden' }}>
-                <div style={{ padding:'18px 20px', display:'flex', gap:14, alignItems:'flex-start', flexWrap:'wrap' }}>
-                  {/* Priority + icon */}
-                  <div style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:6, flexShrink:0 }}>
-                    <div style={{ width:32, height:32, borderRadius:8, background:cfg.bg, display:'flex', alignItems:'center', justifyContent:'center', border:`1px solid ${cfg.border}` }}>
-                      <Icon style={{ width:14, height:14, color:cfg.color }} strokeWidth={1.5} />
-                    </div>
-                    <div style={{ fontSize:10, fontWeight:700, color:cfg.color, textAlign:'center' }}>P{d.priority}</div>
-                  </div>
-
-                  {/* Content */}
-                  <div style={{ flex:1, minWidth:220 }}>
-                    <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:6, flexWrap:'wrap' }}>
-                      <span style={{ fontSize:9.5, fontWeight:700, textTransform:'uppercase', letterSpacing:'0.1em', color:cfg.color, background:cfg.bg, border:`1px solid ${cfg.border}`, borderRadius:3, padding:'1px 7px' }}>{d.category}</span>
-                      <span style={{ fontSize:9.5, fontWeight:600, background:'var(--cvd-paper)', color:'var(--cvd-muted)', border:'1px solid var(--cvd-border)', borderRadius:3, padding:'1px 7px' }}>{d.reactor}</span>
-                      <span style={{ fontSize:9.5, fontWeight:600, background:'var(--cvd-paper)', color:'var(--cvd-muted)', border:'1px solid var(--cvd-border)', borderRadius:3, padding:'1px 7px' }}>⏱ {d.urgency}</span>
-                    </div>
-                    <h4 style={{ fontSize:14, fontWeight:600, color:'var(--cvd-charcoal)', marginBottom:6, letterSpacing:'-0.015em' }}>{d.title}</h4>
-                    <p style={{ fontSize:12.5, color:'var(--cvd-muted)', lineHeight:1.55, margin:0 }}>{d.description}</p>
-                  </div>
-
-                  {/* Impact summary */}
-                  <div style={{ flexShrink:0, width:'100%', maxWidth:240, background:'var(--cvd-paper)', border:'1px solid var(--cvd-border)', borderRadius:10, padding:'12px 14px' }} className="w-full sm:w-auto">
-                    <div style={{ fontSize:9, fontWeight:700, textTransform:'uppercase', letterSpacing:'0.1em', color:'var(--cvd-muted)', marginBottom:8 }}>Expected Impact</div>
-                    {Object.entries(d.expectedImpact).filter(([k]) => k !== 'risk').map(([key, val]) => (
-                      <div key={key} style={{ display:'flex', justifyContent:'space-between', marginBottom:5 }}>
-                        <span style={{ fontSize:11, color:'var(--cvd-muted)', textTransform:'capitalize' }}>{key}</span>
-                        <span style={{ fontSize:11, fontWeight:600, color: val.includes('↓') || val.includes('−') || val.startsWith('↑') ? 'var(--status-green)' : val.includes('Prevent') ? 'var(--status-amber)' : 'var(--cvd-charcoal)' }}>{val}</span>
-                      </div>
-                    ))}
-                    <div style={{ marginTop:8, paddingTop:8, borderTop:'1px solid var(--cvd-border)', display:'flex', justifyContent:'space-between' }}>
-                      <span style={{ fontSize:10, color:'var(--cvd-muted)' }}>Risk</span>
-                      <span style={{ fontSize:10, fontWeight:700, color:RISK_COLOR[d.expectedImpact.risk] }}>{d.expectedImpact.risk}</span>
-                    </div>
-                  </div>
-                </div>
-                <div style={{ padding:'10px 18px 12px', borderTop:'1px solid var(--cvd-border)', display:'flex', gap:8, background:'var(--cvd-paper)', flexWrap:'wrap' }}>
-                  <button className="button-primary w-full sm:w-auto" style={{ fontSize:11 }}>Take Action</button>
-                  <button className="button-secondary w-full sm:w-auto" style={{ fontSize:11 }}>View Analysis</button>
-                  <button className="button-secondary w-full sm:w-auto" style={{ fontSize:11 }}>Defer</button>
-                </div>
-              </div>
-            );
-          })}
+        {/* Safety Boundary Tag (Module 7 Requirement) */}
+        <div className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-xs font-mono text-amber-700 max-w-sm">
+          <strong>Safety Boundary:</strong> CVD.AI recommends and explains. AI does not autonomously abort runs or alter PLC registers without human sign-off.
         </div>
       </div>
 
-      {/* Module insights grid */}
-      <div style={{ marginBottom:14 }}>
-        <h3 style={{ fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:'0.1em', color:'var(--cvd-muted)', marginBottom:14 }}>Live Intelligence Feed</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {INSIGHTS.map((ins, i) => (
-            <div key={i} className="panel" style={{ padding:'16px 18px' }}>
-              <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:8 }}>
-                <span style={{ fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:'0.08em', color:'var(--cvd-muted)' }}>{ins.module}</span>
-                <span style={{ fontSize:12, color: ins.trend === 'up' ? 'var(--status-green)' : 'var(--status-amber)' }}>
-                  {ins.trend === 'up' ? '↑' : '↓'}
-                </span>
+      {/* Four Decision Pathways Strip (Module 7 Requirement) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {BATCH_DECISION_PATHWAYS.map((p) => (
+          <motion.div
+            key={p.pathway}
+            whileHover={{ y: -2 }}
+            className={`panel p-4 border-t-4 cursor-pointer transition-all ${
+              p.pathway === 'TERMINATE'
+                ? 'border-t-red-500'
+                : p.pathway === 'INTERVENE'
+                ? 'border-t-amber-500'
+                : p.pathway === 'MONITOR'
+                ? 'border-t-blue-500'
+                : 'border-t-emerald-500'
+            }`}
+          >
+            <div className="flex items-center justify-between text-xs font-mono">
+              <span className="font-bold text-[var(--cvd-charcoal)] uppercase">{p.pathway}</span>
+              <span className="px-2 py-0.5 rounded bg-[var(--cvd-ivory)] font-bold">{p.count} Batches</span>
+            </div>
+            <p className="text-xs text-[var(--cvd-muted)] font-mono mt-2 leading-relaxed">
+              {p.description}
+            </p>
+          </motion.div>
+        ))}
+      </div>
+
+      {/* Early Termination Trigger Focus Card (L-05 Core Feature) */}
+      <div className="panel p-6 border-l-4 border-l-red-500 space-y-5 bg-gradient-to-r from-red-500/5 via-transparent to-transparent">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--cvd-border)] pb-3">
+          <div>
+            <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase bg-red-500 text-white">
+              Critical Action Required (L-05)
+            </span>
+            <h3 className="text-lg font-bold font-mono text-[var(--cvd-charcoal)] mt-1">
+              Early Termination Trigger: {term.reactorId} ({term.runId})
+            </h3>
+            <span className="text-xs font-mono text-[var(--cvd-muted)]">
+              Current Run Progress: Hour {term.elapsedHours} of {term.scheduledHours} ({term.remainingHours}h remaining)
+            </span>
+          </div>
+
+          <div className="text-right">
+            <span className="text-xs font-mono text-[var(--cvd-muted)]">Net Financial Savings of Abort:</span>
+            <div className="text-xl font-bold font-mono text-emerald-600">
+              ₹{term.netFinancialBenefitOfTerminationINR.toLocaleString()}
+            </div>
+          </div>
+        </div>
+
+        {/* Trade-off Comparison Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs font-mono">
+          <div className="p-4 rounded-xl bg-[var(--cvd-ivory)] border border-[var(--cvd-border)] space-y-1">
+            <span className="text-[var(--cvd-muted)]">Remaining Utility Spend</span>
+            <div className="text-lg font-bold text-red-500 font-mono">
+              ₹{term.totalRemainingCostINR.toLocaleString()}
+            </div>
+            <p className="text-[11px] text-[var(--cvd-muted)]">
+              Power: ₹{term.remainingEnergyCostINR.toLocaleString()} • Gas: ₹{term.remainingGasCostINR.toLocaleString()}
+            </p>
+          </div>
+
+          <div className="p-4 rounded-xl bg-[var(--cvd-ivory)] border border-[var(--cvd-border)] space-y-1">
+            <span className="text-[var(--cvd-muted)]">Projected Crystal Salvage Value</span>
+            <div className="text-lg font-bold text-amber-500 font-mono">
+              ₹{term.projectedStoneValuePostHpht.toLocaleString()}
+            </div>
+            <p className="text-[11px] text-[var(--cvd-muted)]">
+              Downgraded brown output even after ₹{term.hphtTreatmentCostINR} HPHT fee
+            </p>
+          </div>
+
+          <div className="p-4 rounded-xl bg-[var(--cvd-ivory)] border border-[var(--cvd-border)] space-y-1">
+            <span className="text-[var(--cvd-muted)]">Decision Rationale</span>
+            <p className="text-[11px] text-[var(--cvd-charcoal)] leading-relaxed font-semibold">
+              Remaining utility expenditure exceeds stone salvage value by 7.4x. Terminating preserves seed plates for re-polishing.
+            </p>
+          </div>
+        </div>
+
+        {/* Approval Form */}
+        <div className="flex items-center justify-between pt-3 border-t border-[var(--cvd-border)]">
+          <span className="text-xs font-mono text-[var(--cvd-muted)]">
+            Requires Lead Process Engineer Sign-off (Audited in Module 16)
+          </span>
+
+          {terminationApproved ? (
+            <span className="px-4 py-2 rounded-lg bg-emerald-500/10 text-emerald-600 font-mono font-bold text-xs flex items-center gap-1.5">
+              <CheckCircle2 className="w-4 h-4" /> Controlled Cool-down Dispatched to PLC
+            </span>
+          ) : (
+            <div className="flex gap-2">
+              <button
+                onClick={() => setTerminationApproved(true)}
+                className="px-4 py-2 rounded-lg text-xs font-mono font-bold bg-red-600 text-white hover:bg-red-700 transition-colors shadow-sm"
+              >
+                Approve Early Termination
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* AI Recommendations Queue (Module 6 Requirement) */}
+      <div className="panel p-6 space-y-4">
+        <div className="flex items-center justify-between border-b border-[var(--cvd-border)] pb-3">
+          <h3 className="text-sm font-semibold uppercase tracking-wider text-[var(--cvd-charcoal)] font-mono flex items-center gap-2">
+            <Brain className="w-4 h-4 text-[var(--cvd-gold)]" />
+            Active AI Parameter Guidance & Evidence-Based Recommendations
+          </h3>
+          <span className="text-xs font-mono text-[var(--cvd-muted)]">3 Recommendations</span>
+        </div>
+
+        <div className="space-y-3">
+          {AI_RECOMMENDATIONS_LIST.map((rec) => (
+            <div key={rec.id} className="p-4 rounded-xl bg-[var(--cvd-ivory)] border border-[var(--cvd-border)] space-y-2">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase bg-[var(--cvd-gold)] text-white">
+                    {rec.priority}
+                  </span>
+                  <span className="font-mono font-bold text-sm text-[var(--cvd-charcoal)]">{rec.reactorId}</span>
+                  <span className="text-xs font-mono text-[var(--cvd-muted)]">({rec.id})</span>
+                </div>
+                <span className="text-xs font-mono font-semibold text-emerald-600">{rec.expectedSavings}</span>
               </div>
-              <p style={{ fontSize:12.5, color:'var(--cvd-charcoal)', lineHeight:1.5, margin:0 }}>{ins.insight}</p>
+
+              <div className="text-xs font-bold text-[var(--cvd-charcoal)] font-mono">{rec.title}</div>
+              <p className="text-xs text-[var(--cvd-muted)] font-mono leading-relaxed">{rec.rationale}</p>
+
+              <div className="p-2.5 rounded bg-white/70 dark:bg-black/20 border border-[var(--cvd-border)] text-xs font-mono space-y-1">
+                <div>Bounds: <strong className="text-[var(--cvd-charcoal)]">{rec.bounds}</strong></div>
+                <div>Action: <span className="text-indigo-600 font-semibold">{rec.actionSuggested}</span></div>
+              </div>
             </div>
           ))}
         </div>

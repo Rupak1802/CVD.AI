@@ -1,56 +1,60 @@
 import { NavLink } from 'react-router-dom';
 import {
-  LayoutDashboard, Server, Lightbulb, LineChart,
-  AlertTriangle, PlaySquare, FileText, Settings as SettingsIcon,
-  Sun, Moon, X, Cpu, Zap, BarChart2, GitBranch,
-  Wrench, Star, DollarSign, Leaf, Bell, Bot, Trophy,
-  FlameKindling, PiggyBank, Package, SlidersHorizontal,
-  CalendarClock, BrainCircuit, FlaskConical, TrendingUp,
+  LayoutDashboard, Server, Sparkles, Bell, Lightbulb,
+  BrainCircuit, TrendingUp, FlaskConical, GitBranch,
+  Sliders, Flame, GitCompare, DollarSign, FileText,
+  Settings as SettingsIcon, Microscope, Cpu, Sun, Moon, X,
+  ShieldAlert
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { fetchReactors, socket } from '../services/api';
+import { FLEET_REACTORS, FINANCIAL_IMPACT_METRICS } from '../data/cvdAiData';
 
-const navGroups = [
+// EXACT 17 MODULES FROM SPECIFICATION MANUAL (DOC-20261129-WA0005)
+const navSections = [
   {
-    label: 'Monitor',
+    part: 'Part A — Monitoring Foundation',
     items: [
-      { name: 'Dashboard',              path: '/dashboard',              icon: LayoutDashboard },
-      { name: 'Reactors',               path: '/reactors',               icon: Server          },
-      { name: 'Anomalies',              path: '/anomalies',              icon: AlertTriangle   },
-      { name: 'Energy Analytics',       path: '/energy-analytics',       icon: Zap             },
-      { name: 'Production',             path: '/production-intelligence',icon: BarChart2       },
-      { name: 'Digital Twin',           path: '/digital-twin',           icon: GitBranch       },
-      { name: 'Quality Intelligence',   path: '/quality-intelligence',   icon: Star            },
-      { name: 'Alert Center',           path: '/alert-center',           icon: Bell            },
+      { num: 'M1', name: 'Dashboard',                path: '/dashboard',         icon: LayoutDashboard, tag: 'CVD.AI' },
+      { num: 'M2', name: 'Live Monitoring',          path: '/live-monitoring',   icon: Server,          tag: 'L-05' },
     ],
   },
   {
-    label: 'Optimize',
+    part: 'Part B — Predictive Intelligence',
     items: [
-      { name: 'Recommendations',        path: '/recommendations',        icon: Lightbulb       },
-      { name: 'Forecasting',            path: '/forecasting',            icon: LineChart       },
-      { name: 'Simulator',              path: '/simulator',              icon: PlaySquare      },
-      { name: 'Predictive Maintenance', path: '/predictive-maintenance', icon: Wrench          },
-      { name: 'Cost Intelligence',      path: '/cost-intelligence',      icon: DollarSign      },
-      { name: 'Energy Optimization',    path: '/energy-optimization',    icon: FlameKindling   },
-      { name: 'Process Optimization',   path: '/process-optimization',   icon: SlidersHorizontal },
-      { name: 'Prod. Scheduling',       path: '/production-scheduling',  icon: CalendarClock   },
+      { num: 'M3/5', name: 'Defect Prediction & Risk', path: '/defect-prediction', icon: Sparkles, tag: 'L-05' },
+      { num: 'M4', name: 'Early Warning (3-6h)',     path: '/early-warning',     icon: Bell,            tag: 'L-05' },
     ],
   },
   {
-    label: 'Manage',
+    part: 'Part C — Decision Support',
     items: [
-      { name: 'Reports',               path: '/reports',                 icon: FileText        },
-      { name: 'Sustainability',        path: '/sustainability-dashboard', icon: Leaf            },
-      { name: 'Benchmarking',          path: '/benchmarking',            icon: Trophy          },
-      { name: 'AI Copilot',            path: '/ai-copilot',              icon: Bot             },
-      { name: 'Energy Savings',        path: '/energy-savings',          icon: PiggyBank       },
-      { name: 'Margin Intelligence',   path: '/margin-intelligence',     icon: TrendingUp      },
-      { name: 'Batch Analytics',       path: '/batch-analytics',         icon: Package         },
-      { name: 'Root Cause Analysis',   path: '/root-cause-analysis',     icon: FlaskConical    },
-      { name: 'AI Decision Center',    path: '/ai-decision-center',      icon: BrainCircuit    },
-      { name: 'Settings',              path: '/settings',                icon: SettingsIcon    },
+      { num: 'M6', name: 'AI Recommendations',       path: '/recommendations',   icon: Lightbulb,       tag: 'CVD.AI' },
+      { num: 'M7', name: 'Batch Decisions & Abort',  path: '/batch-decisions',   icon: BrainCircuit,    tag: 'L-05' },
+    ],
+  },
+  {
+    part: 'Part D — Investigation & Simulation',
+    items: [
+      { num: 'M8', name: 'Growth Analytics',         path: '/growth-analytics',  icon: TrendingUp,      tag: 'CVD.AI' },
+      { num: 'M9', name: 'Root Cause Analysis',      path: '/root-cause-analysis', icon: FlaskConical, tag: 'L-05' },
+      { num: 'M10', name: 'Digital Twin',            path: '/digital-twin',      icon: GitBranch,       tag: 'CVD.AI' },
+      { num: 'M11', name: 'Parameter Simulator',    path: '/simulator',         icon: Sliders,         tag: 'Advanced' },
+      { num: 'M12', name: 'HPHT Intelligence',       path: '/hpht-intelligence', icon: Flame,           tag: 'L-05' },
+    ],
+  },
+  {
+    part: 'Part E — Comparative, Financial & Reports',
+    items: [
+      { num: 'M13', name: 'Batch Comparison',        path: '/batch-comparison',  icon: GitCompare,      tag: 'Advanced' },
+      { num: 'M14', name: 'Financial Impact & ROI',  path: '/financial-impact',  icon: DollarSign,      tag: 'L-05' },
+      { num: 'M15', name: 'Reports & Certifications',path: '/reports',           icon: FileText,        tag: 'L-05' },
+    ],
+  },
+  {
+    part: 'Part F & G — Governance & Traceability',
+    items: [
+      { num: 'M16', name: 'Settings & Governance',   path: '/settings',          icon: SettingsIcon,    tag: 'CVD.AI' },
+      { num: 'M17', name: 'Traceability & Seeds',    path: '/traceability',      icon: Microscope,      tag: 'L-05' },
     ],
   },
 ];
@@ -63,32 +67,47 @@ function NavItem({ item, onClose }) {
       style={({ isActive }) => ({
         display: 'flex',
         alignItems: 'center',
-        gap: 9,
+        justifyContent: 'space-between',
         padding: '7px 10px',
         borderRadius: 7,
-        fontSize: 13,
-        fontWeight: isActive ? 500 : 400,
-        color: isActive ? 'var(--cvd-charcoal)' : 'var(--cvd-charcoal)',
-        opacity: isActive ? 1 : 0.55,
+        fontSize: 12.5,
+        fontWeight: isActive ? 600 : 400,
+        color: 'var(--cvd-charcoal)',
+        opacity: isActive ? 1 : 0.65,
         background: isActive ? 'var(--cvd-ivory)' : 'transparent',
         textDecoration: 'none',
         letterSpacing: '-0.01em',
-        transition: 'background 0.1s, color 0.1s, opacity 0.1s',
+        transition: 'background 0.12s ease, opacity 0.12s ease',
       })}
     >
       {({ isActive }) => (
         <>
-          <item.icon
-            style={{
-              width: 14,
-              height: 14,
-              flexShrink: 0,
-              color: isActive ? 'var(--cvd-gold)' : 'var(--cvd-charcoal)',
-              opacity: isActive ? 1 : 0.45,
-            }}
-            strokeWidth={isActive ? 2 : 1.6}
-          />
-          {item.name}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+            <item.icon
+              style={{
+                width: 14,
+                height: 14,
+                flexShrink: 0,
+                color: isActive ? 'var(--cvd-gold)' : 'var(--cvd-charcoal)',
+                opacity: isActive ? 1 : 0.6,
+              }}
+              strokeWidth={isActive ? 2 : 1.6}
+            />
+            <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {item.name}
+            </span>
+          </div>
+          <span style={{
+            fontSize: 9.5,
+            fontFamily: 'var(--font-mono)',
+            padding: '1px 5px',
+            borderRadius: 4,
+            background: item.tag === 'L-05' ? 'rgba(184,147,90,0.15)' : 'rgba(0,0,0,0.04)',
+            color: item.tag === 'L-05' ? 'var(--cvd-gold)' : 'var(--cvd-muted)',
+            fontWeight: 600,
+          }}>
+            {item.num}
+          </span>
         </>
       )}
     </NavLink>
@@ -99,47 +118,29 @@ export default function Sidebar({ onClose }) {
   const [isDark, setIsDark] = useState(() =>
     document.documentElement.classList.contains('dark')
   );
-  const [telemetry, setTelemetry] = useState({});
-
-  const { data: reactors } = useQuery({ queryKey: ['reactors'], queryFn: fetchReactors });
-
-  useEffect(() => {
-    const handle = (data) => {
-      const map = {};
-      data.forEach(t => (map[t.reactorId] = t));
-      setTelemetry(map);
-    };
-    socket.on('telemetry', handle);
-    return () => socket.off('telemetry', handle);
-  }, []);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', isDark);
     localStorage.setItem('theme', isDark ? 'dark' : 'light');
   }, [isDark]);
 
-  const onlineCount  = reactors?.filter(r => r.status === 'RUNNING').length ?? 0;
-  const totalCount   = reactors?.length ?? 0;
-  const warningCount = reactors?.filter(r => r.status === 'WARNING' || r.status === 'CRITICAL').length ?? 0;
-  const totalEnergy  = Object.values(telemetry).reduce((a, c) => a + (c.energyConsumption || 0), 0);
+  const activeCount = FLEET_REACTORS.filter(r => r.status === 'ACTIVE').length;
+  const criticalCount = FLEET_REACTORS.filter(r => r.status === 'CRITICAL' || r.status === 'WARNING').length;
 
   return (
     <aside style={{
-      borderRight: '1px solid var(--glass-border)',
-      background: 'var(--glass-surface-heavy)',
-      backdropFilter: 'blur(28px) saturate(1.5)',
-      WebkitBackdropFilter: 'blur(28px) saturate(1.5)',
+      borderRight: '1px solid var(--cvd-border)',
+      background: 'var(--cvd-bg)',
       display: 'flex',
       flexDirection: 'column',
       height: '100%',
       width: '100%',
       overflow: 'hidden',
     }}>
-
-      {/* ── Brand ── */}
+      {/* Brand Header */}
       <div style={{
-        padding: '18px 16px 16px',
-        borderBottom: '1px solid var(--glass-border-faint)',
+        padding: '16px 14px',
+        borderBottom: '1px solid var(--cvd-border)',
         flexShrink: 0,
         display: 'flex',
         alignItems: 'center',
@@ -155,14 +156,14 @@ export default function Sidebar({ onClose }) {
             justifyContent: 'center',
             flexShrink: 0,
           }}>
-            <Cpu style={{ width: 15, height: 15, color: 'var(--cvd-gold)' }} strokeWidth={1.5} />
+            <Cpu style={{ width: 16, height: 16, color: 'var(--cvd-gold)' }} strokeWidth={1.5} />
           </div>
           <div>
-            <div style={{ fontSize: 14, fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--cvd-charcoal)', lineHeight: 1 }}>
-              Watt
+            <div style={{ fontSize: 14, fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--cvd-charcoal)', lineHeight: 1 }}>
+              CVD.AI
             </div>
-            <div style={{ fontSize: 9, fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--cvd-muted)', marginTop: 3 }}>
-              Reactor Intelligence
+            <div style={{ fontSize: 9, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--cvd-gold)', marginTop: 3 }}>
+              Defect Decision Platform
             </div>
           </div>
         </div>
@@ -177,61 +178,50 @@ export default function Sidebar({ onClose }) {
         )}
       </div>
 
-      {/* ── Live stats strip ── */}
+      {/* Live Fleet Strip */}
       <div style={{
         display: 'grid',
         gridTemplateColumns: '1fr 1fr',
         gap: 1,
-        background: 'var(--glass-border-faint)',
-        borderBottom: '1px solid var(--glass-border-faint)',
+        background: 'var(--cvd-border)',
+        borderBottom: '1px solid var(--cvd-border)',
         flexShrink: 0,
       }}>
-        {[
-          { label: 'Online',  value: `${onlineCount} / ${totalCount}`, color: 'var(--cvd-charcoal)' },
-          { label: 'Alerts',  value: warningCount,                      color: warningCount > 0 ? 'var(--status-amber)' : 'var(--cvd-charcoal)' },
-          { label: 'Power',   value: `${totalEnergy.toFixed(1)} kW`,    color: 'var(--cvd-charcoal)' },
-          { label: 'Live',
-            value: (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--status-green)', display: 'inline-block' }} />
-                <span>Active</span>
-              </span>
-            ),
-            color: 'var(--status-green)',
-          },
-        ].map((s, i) => (
-          <div key={i} style={{
-            background: 'var(--glass-inset)',
-            padding: '10px 14px',
-          }}>
-            <div style={{ fontSize: 9, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--cvd-muted)', marginBottom: 4 }}>
-              {s.label}
-            </div>
-            <div style={{ fontSize: 13, fontWeight: 600, color: s.color, letterSpacing: '-0.02em' }}>
-              {s.value}
-            </div>
+        <div style={{ background: 'var(--cvd-bg)', padding: '8px 12px' }}>
+          <div style={{ fontSize: 9, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--cvd-muted)', marginBottom: 2 }}>
+            Active Fleet
           </div>
-        ))}
+          <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--cvd-charcoal)', fontFamily: 'var(--font-mono)' }}>
+            {activeCount} / {FLEET_REACTORS.length} Online
+          </div>
+        </div>
+        <div style={{ background: 'var(--cvd-bg)', padding: '8px 12px' }}>
+          <div style={{ fontSize: 9, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--cvd-muted)', marginBottom: 2 }}>
+            L-05 Warnings
+          </div>
+          <div style={{ fontSize: 12, fontWeight: 600, color: criticalCount > 0 ? 'var(--status-amber)' : 'var(--status-green)', fontFamily: 'var(--font-mono)' }}>
+            {criticalCount} At Risk
+          </div>
+        </div>
       </div>
 
-      {/* ── Nav ── */}
-      <nav style={{ flex: 1, overflowY: 'auto', padding: '10px 0', scrollbarWidth: 'none' }}>
+      {/* 17 Modules Navigation */}
+      <nav style={{ flex: 1, overflowY: 'auto', padding: '8px 0', scrollbarWidth: 'none' }}>
         <style>{`nav::-webkit-scrollbar{display:none}`}</style>
-        {navGroups.map((group) => (
-          <div key={group.label} style={{ marginBottom: 2 }}>
+        {navSections.map((sec) => (
+          <div key={sec.part} style={{ marginBottom: 8 }}>
             <div style={{
-              padding: '10px 16px 5px',
+              padding: '6px 14px 4px',
               fontSize: 9,
-              fontWeight: 600,
+              fontWeight: 700,
               textTransform: 'uppercase',
-              letterSpacing: '0.12em',
-              color: 'var(--cvd-muted)',
-              opacity: 0.6,
+              letterSpacing: '0.08em',
+              color: 'var(--cvd-gold)',
             }}>
-              {group.label}
+              {sec.part}
             </div>
             <ul style={{ listStyle: 'none', margin: 0, padding: '0 8px', display: 'flex', flexDirection: 'column', gap: 1 }}>
-              {group.items.map(item => (
+              {sec.items.map(item => (
                 <li key={item.name}>
                   <NavItem item={item} onClose={onClose} />
                 </li>
@@ -241,10 +231,10 @@ export default function Sidebar({ onClose }) {
         ))}
       </nav>
 
-      {/* ── Footer ── */}
+      {/* Footer */}
       <div style={{
-        borderTop: '1px solid rgba(255,255,255,0.25)',
-        padding: '12px 16px',
+        borderTop: '1px solid var(--cvd-border)',
+        padding: '10px 14px',
         flexShrink: 0,
         display: 'flex',
         alignItems: 'center',
@@ -253,18 +243,18 @@ export default function Sidebar({ onClose }) {
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--status-green)', display: 'block', flexShrink: 0 }} />
-            <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--cvd-charcoal)', letterSpacing: '-0.01em' }}>
-              All systems online
+            <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--cvd-charcoal)' }}>
+              17-Module Spec
             </span>
           </div>
-          <div style={{ fontSize: 9.5, color: 'var(--cvd-muted)', marginTop: 3, paddingLeft: 12 }}>
-            v1.0 · Watt Platform
+          <div style={{ fontSize: 9.5, color: 'var(--cvd-muted)', marginTop: 2, paddingLeft: 12, fontFamily: 'var(--font-mono)' }}>
+            L-05 Gap Mitigated
           </div>
         </div>
         <button
           onClick={() => setIsDark(d => !d)}
           style={{
-            width: 30, height: 30,
+            width: 28, height: 28,
             border: '1px solid var(--cvd-border)',
             background: 'var(--cvd-paper)',
             borderRadius: 7,
@@ -273,8 +263,6 @@ export default function Sidebar({ onClose }) {
             color: 'var(--cvd-muted)',
             flexShrink: 0,
           }}
-          onMouseEnter={e => { e.currentTarget.style.background = 'var(--cvd-ivory)'; e.currentTarget.style.color = 'var(--cvd-charcoal)'; }}
-          onMouseLeave={e => { e.currentTarget.style.background = 'var(--cvd-paper)'; e.currentTarget.style.color = 'var(--cvd-muted)'; }}
           aria-label="Toggle theme"
         >
           {isDark ? <Sun style={{ width: 13, height: 13 }} /> : <Moon style={{ width: 13, height: 13 }} />}

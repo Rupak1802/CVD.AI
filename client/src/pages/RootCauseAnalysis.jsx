@@ -1,123 +1,157 @@
 import { useState } from 'react';
-import { AlertTriangle, ChevronDown, ChevronUp, Search, Cpu } from 'lucide-react';
-import { RCA_INCIDENTS } from '../data/sampleData';
+import { motion } from 'framer-motion';
+import {
+  FlaskConical, Search, AlertTriangle, CheckCircle2, XCircle,
+  GitCommit, Clock, HelpCircle, Layers, ArrowRight
+} from 'lucide-react';
+import { ROOT_CAUSE_FIVE_CATEGORIES, RCA_INVESTIGATIONS } from '../data/cvdAiData';
 
-const SEV = { HIGH:'var(--status-red)', MEDIUM:'var(--status-amber)', LOW:'var(--status-green)', CRITICAL:'var(--status-red)' };
-const SEV_BG = { HIGH:'rgba(176,64,64,0.06)', MEDIUM:'rgba(196,154,78,0.06)', CRITICAL:'rgba(176,64,64,0.06)' };
-const SEV_BD = { HIGH:'rgba(176,64,64,0.15)', MEDIUM:'rgba(196,154,78,0.15)', CRITICAL:'rgba(176,64,64,0.15)' };
+export default function RootCauseAnalysis() {
+  const [selectedCase, setSelectedCase] = useState(RCA_INVESTIGATIONS[0]);
 
-function IncidentCard({ inc }) {
-  const [open, setOpen] = useState(false);
   return (
-    <div className="panel" style={{ overflow:'hidden', borderLeft:`3px solid ${SEV[inc.severity]}` }}>
-      <div style={{ padding:'18px 20px', cursor:'pointer', display:'flex', gap:14, alignItems:'flex-start' }} onClick={() => setOpen(o => !o)}>
-        <AlertTriangle style={{ width:16, height:16, color:SEV[inc.severity], flexShrink:0, marginTop:2 }} strokeWidth={1.8} />
-        <div style={{ flex:1 }}>
-          <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:5, flexWrap:'wrap' }}>
-            <span style={{ fontSize:10, fontFamily:'var(--font-mono)', fontWeight:700, color:'var(--cvd-muted)' }}>{inc.id}</span>
-            <span style={{ padding:'1px 7px', borderRadius:3, fontSize:9, fontWeight:700, textTransform:'uppercase', color:SEV[inc.severity], background:SEV_BG[inc.severity], border:`1px solid ${SEV_BD[inc.severity]}` }}>{inc.severity}</span>
-            <span style={{ padding:'1px 7px', borderRadius:3, fontSize:9, fontWeight:600, background:'var(--cvd-paper)', color:'var(--cvd-muted)', border:'1px solid var(--cvd-border)' }}>{inc.reactor}</span>
-            <span style={{ padding:'1px 7px', borderRadius:3, fontSize:9, background:'var(--cvd-paper)', color:'var(--cvd-muted)', border:'1px solid var(--cvd-border)' }}>{inc.type}</span>
-            <span style={{ fontSize:11, color:'var(--cvd-muted)', marginLeft:'auto' }}>{inc.date}</span>
+    <div className="space-y-6 animate-fade-in p-6">
+      {/* Top Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--cvd-border)] pb-4">
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="px-2.5 py-0.5 rounded text-[11px] font-mono tracking-wider font-semibold uppercase bg-purple-500/10 text-purple-600 border border-purple-500/20">
+              Module 9 • CVD.AI & L-05
+            </span>
+            <span className="text-xs text-[var(--cvd-muted)] font-mono">Process Telemetry & Lab Evidence Correlation</span>
           </div>
-          <p style={{ fontSize:13, color:'var(--cvd-charcoal)', lineHeight:1.5, margin:0 }}>{inc.detected}</p>
-        </div>
-        <div style={{ color:'var(--cvd-muted)', flexShrink:0 }}>
-          {open ? <ChevronUp style={{ width:14, height:14 }} /> : <ChevronDown style={{ width:14, height:14 }} />}
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--cvd-charcoal)] mt-1">
+            Root Cause Investigation Workspace
+          </h1>
+          <p className="text-sm text-[var(--cvd-muted)] mt-0.5">
+            Structured around the 5 core L-05 root-cause categories, event sequence reconstruction, and ranked hypotheses.
+          </p>
         </div>
       </div>
 
-      {open && (
-        <div style={{ borderTop:'1px solid var(--cvd-border)', background:'var(--cvd-paper)' }}>
-          {/* AI Root Cause */}
-          <div style={{ padding:'16px 20px', borderBottom:'1px solid var(--cvd-border)' }}>
-            <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:10 }}>
-              <div style={{ width:22, height:22, borderRadius:5, background:'var(--cvd-charcoal)', display:'flex', alignItems:'center', justifyContent:'center' }}>
-                <Cpu style={{ width:12, height:12, color:'var(--cvd-gold)' }} strokeWidth={1.5} />
-              </div>
-              <span style={{ fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:'0.1em', color:'var(--cvd-muted)' }}>AI Root Cause Analysis</span>
+      {/* Five Root-Cause Categories Strip (L-05 Requirement) */}
+      <div className="panel p-4 space-y-2">
+        <div className="text-xs font-semibold uppercase tracking-wider text-[var(--cvd-charcoal)] font-mono">
+          Five L-05 Root-Cause Diagnostic Categories
+        </div>
+        <div className="flex flex-wrap gap-2 pt-1">
+          {ROOT_CAUSE_FIVE_CATEGORIES.map((cat, i) => (
+            <span
+              key={i}
+              className="px-3 py-1.5 rounded-lg text-xs font-mono bg-[var(--cvd-ivory)] border border-[var(--cvd-border)] text-[var(--cvd-charcoal)] font-medium flex items-center gap-1.5"
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-[var(--cvd-gold)]" />
+              {cat}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      {/* Main Grid: Investigation Cases & Detail */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Left Column: Case Selector */}
+        <div className="lg:col-span-4 space-y-3">
+          <div className="text-xs font-semibold uppercase tracking-wider text-[var(--cvd-muted)] font-mono">
+            Active Defect Cases
+          </div>
+          {RCA_INVESTIGATIONS.map((c) => {
+            const isSelected = selectedCase.caseId === c.caseId;
+            return (
+              <motion.div
+                key={c.caseId}
+                onClick={() => setSelectedCase(c)}
+                whileHover={{ scale: 1.01 }}
+                className={`p-4 rounded-xl border cursor-pointer transition-all ${
+                  isSelected
+                    ? 'border-[var(--cvd-gold)] bg-[var(--cvd-ivory)] shadow-sm'
+                    : 'border-[var(--cvd-border)] bg-[var(--cvd-card-bg)] hover:border-gray-400'
+                }`}
+              >
+                <div className="flex items-center justify-between text-xs font-mono">
+                  <span className="font-bold text-[var(--cvd-charcoal)]">{c.caseId}</span>
+                  <span className="text-[var(--cvd-muted)]">{c.date}</span>
+                </div>
+                <div className="text-xs font-bold text-[var(--cvd-charcoal)] mt-1 font-mono">
+                  {c.defectObserved}
+                </div>
+                <div className="text-[11px] text-[var(--cvd-muted)] mt-1 font-mono">
+                  Batch: {c.batchId} • {c.reactor}
+                </div>
+              </motion.div>
+            );
+          })}
+        </div>
+
+        {/* Right Column: Case Deep Dive */}
+        <div className="lg:col-span-8 panel p-6 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--cvd-border)] pb-3">
+            <div>
+              <span className="text-xs font-mono text-[var(--cvd-muted)] uppercase">Case Dossier</span>
+              <h3 className="text-lg font-bold font-mono text-[var(--cvd-charcoal)] mt-0.5">
+                {selectedCase.caseId}: {selectedCase.defectObserved}
+              </h3>
             </div>
-            <p style={{ fontSize:13, color:'var(--cvd-charcoal)', lineHeight:1.6, margin:0, padding:'12px 14px', background:'var(--cvd-bg)', borderRadius:8, border:'1px solid var(--cvd-border)' }}>
-              {inc.rootCause}
-            </p>
+            <span className="px-2.5 py-1 rounded-md text-xs font-mono bg-purple-500/10 text-purple-600 font-bold">
+              {selectedCase.batchId} ({selectedCase.reactor})
+            </span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-0" style={{ borderBottom:'1px solid var(--cvd-border)' }}>
-            {/* Contributing factors */}
-            <div style={{ padding:'14px 18px', borderRight:'1px solid var(--cvd-border)' }} className="border-b sm:border-b-0">
-              <div style={{ fontSize:9.5, fontWeight:700, textTransform:'uppercase', letterSpacing:'0.1em', color:'var(--cvd-muted)', marginBottom:10 }}>Contributing Factors</div>
-              {inc.factors.map((f, i) => (
-                <div key={i} style={{ display:'flex', gap:8, marginBottom:6, alignItems:'flex-start' }}>
-                  <span style={{ width:5, height:5, borderRadius:'50%', background:SEV[inc.severity], flexShrink:0, marginTop:5 }} />
-                  <span style={{ fontSize:12, color:'var(--cvd-charcoal)', lineHeight:1.4 }}>{f}</span>
+          {/* Event Sequence Reconstruction (Module 9 Requirement) */}
+          <div className="space-y-3">
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--cvd-charcoal)] font-mono flex items-center gap-2">
+              <Clock className="w-4 h-4 text-[var(--cvd-gold)]" />
+              Event Sequence Reconstruction (Pre-Defect Telemetry Sync)
+            </h4>
+            <div className="space-y-2">
+              {selectedCase.eventSequence.map((seq, i) => (
+                <div key={i} className="flex items-start gap-3 p-3 rounded-lg bg-[var(--cvd-ivory)] text-xs font-mono">
+                  <span className="px-2 py-0.5 rounded bg-[var(--cvd-card-bg)] border border-[var(--cvd-border)] font-bold text-[var(--cvd-gold)] flex-shrink-0">
+                    {seq.time}
+                  </span>
+                  <span className="text-[var(--cvd-charcoal)] leading-relaxed">{seq.event}</span>
                 </div>
               ))}
             </div>
+          </div>
 
-            {/* Resolution */}
-            <div style={{ padding:'14px 18px', borderRight:'1px solid var(--cvd-border)' }} className="border-b sm:border-b-0">
-              <div style={{ fontSize:9.5, fontWeight:700, textTransform:'uppercase', letterSpacing:'0.1em', color:'var(--cvd-muted)', marginBottom:10 }}>Recommended Resolution</div>
-              <p style={{ fontSize:12, color:'var(--cvd-charcoal)', lineHeight:1.5, margin:0 }}>{inc.resolution}</p>
-            </div>
-
-            {/* Impact */}
-            <div style={{ padding:'14px 18px' }}>
-              <div style={{ fontSize:9.5, fontWeight:700, textTransform:'uppercase', letterSpacing:'0.1em', color:'var(--cvd-muted)', marginBottom:10 }}>Business Impact</div>
-              <p style={{ fontSize:12, color:SEV[inc.severity], fontWeight:600, lineHeight:1.5, margin:0 }}>{inc.impact}</p>
+          {/* Ranked Hypotheses & Findings (Module 9 Requirement) */}
+          <div className="space-y-3">
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--cvd-charcoal)] font-mono flex items-center gap-2">
+              <FlaskConical className="w-4 h-4 text-indigo-500" />
+              Ranked Candidate Hypotheses & Validation Status
+            </h4>
+            <div className="space-y-2">
+              {selectedCase.hypotheses.map((h, i) => (
+                <div key={i} className="flex items-center justify-between p-3 rounded-lg bg-[var(--cvd-ivory)] text-xs font-mono">
+                  <div className="flex items-center gap-2">
+                    {h.status === 'VALIDATED' ? (
+                      <CheckCircle2 className="w-4 h-4 text-emerald-500 flex-shrink-0" />
+                    ) : (
+                      <XCircle className="w-4 h-4 text-red-500 flex-shrink-0" />
+                    )}
+                    <span className="text-[var(--cvd-charcoal)]">{h.hypothesis}</span>
+                  </div>
+                  <div className="flex items-center gap-2 flex-shrink-0">
+                    <span className="text-[var(--cvd-muted)]">Confidence: {h.confidence}</span>
+                    <span className={`px-2 py-0.5 rounded font-bold ${
+                      h.status === 'VALIDATED' ? 'bg-emerald-500/10 text-emerald-600' : 'bg-red-500/10 text-red-600'
+                    }`}>
+                      {h.status}
+                    </span>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
 
-          <div style={{ padding:'12px 16px', display:'flex', gap:10, flexWrap:'wrap' }}>
-            <button className="button-primary w-full sm:w-auto" style={{ fontSize:11 }}>Mark Resolved</button>
-            <button className="button-secondary w-full sm:w-auto" style={{ fontSize:11 }}>Create Maintenance Task</button>
-            <button className="button-secondary w-full sm:w-auto" style={{ fontSize:11 }}>Export Report</button>
+          {/* Engineering Resolution */}
+          <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs font-mono text-[var(--cvd-charcoal)] space-y-1">
+            <div className="font-bold text-emerald-700 flex items-center gap-1.5">
+              <CheckCircle2 className="w-4 h-4" /> Root Cause Resolved & SOP Updated:
+            </div>
+            <p className="text-[var(--cvd-muted)]">{selectedCase.resolution}</p>
           </div>
         </div>
-      )}
-    </div>
-  );
-}
-
-export default function RootCauseAnalysis() {
-  const [query, setQuery] = useState('');
-
-  return (
-    <div className="page min-w-0">
-      <header className="page-header">
-        <div>
-          <p className="eyebrow">AI incident investigation</p>
-          <h2 className="page-title" style={{ marginTop:8 }}>Root Cause Analysis</h2>
-          <p className="page-description">AI-powered explanation of operational problems — energy spikes, quality degradation, production losses, and failure patterns across all reactors.</p>
-        </div>
-      </header>
-
-      {/* Summary */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-        {[
-          { label:'Total Incidents',    value:RCA_INCIDENTS.length,                                      color:'var(--cvd-charcoal)' },
-          { label:'High/Critical',      value:RCA_INCIDENTS.filter(i => i.severity !== 'MEDIUM').length, color:'var(--status-red)'   },
-          { label:'Total Impact',       value:'₹26,520',                                                  color:'var(--status-amber)' },
-        ].map(k => (
-          <div key={k.label} className="metric" style={{ padding:'16px 20px' }}>
-            <div className="metric-label">{k.label}</div>
-            <div className="metric-value" style={{ fontSize:26, color:k.color }}>{k.value}</div>
-          </div>
-        ))}
-      </div>
-
-      {/* Search */}
-      <div style={{ marginBottom:16, display:'flex', alignItems:'center', gap:10, padding:'9px 14px', background:'var(--cvd-bg)', border:'1px solid var(--cvd-border)', borderRadius:9, maxWidth:480 }}>
-        <Search style={{ width:14, height:14, color:'var(--cvd-muted)', flexShrink:0 }} />
-        <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search incidents by reactor, type, or description…"
-          style={{ flex:1, border:'none', background:'transparent', outline:'none', fontSize:13, color:'var(--cvd-charcoal)' }} />
-      </div>
-
-      <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
-        {RCA_INCIDENTS.filter(i =>
-          !query || i.reactor.toLowerCase().includes(query.toLowerCase()) ||
-          i.type.toLowerCase().includes(query.toLowerCase()) ||
-          i.detected.toLowerCase().includes(query.toLowerCase())
-        ).map(inc => <IncidentCard key={inc.id} inc={inc} />)}
       </div>
     </div>
   );

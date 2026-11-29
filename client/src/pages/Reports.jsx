@@ -1,190 +1,135 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { fetchReports, generateReport } from '../services/api';
-import { FileText, Plus, X, Download } from 'lucide-react';
-import jsPDF from 'jspdf';
+import { motion } from 'framer-motion';
+import {
+  FileText, Download, Award, ShieldCheck, FileSpreadsheet,
+  Calendar, CheckCircle2, ArrowRight
+} from 'lucide-react';
+import { GENERATED_REPORTS, INDUSTRIAL_CERT_SAMPLE } from '../data/cvdAiData';
 
-export default function Reports() {
-  const queryClient = useQueryClient();
-  const [selectedReport, setSelectedReport] = useState(null);
-
-  const { data: reports, isLoading } = useQuery({
-    queryKey: ['reports'],
-    queryFn: fetchReports,
-  });
-
-  const mutation = useMutation({
-    mutationFn: generateReport,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['reports'] }),
-  });
-
-  const downloadPDF = () => {
-    if (!selectedReport) return;
-    const doc = new jsPDF();
-    doc.setLineWidth(1); doc.rect(10, 10, 190, 277);
-    doc.setLineWidth(0.5); doc.rect(12, 12, 186, 273);
-    doc.setFontSize(22); doc.setFont('helvetica', 'bold');
-    doc.text(selectedReport.title, 20, 30);
-    doc.setFontSize(11); doc.setFont('helvetica', 'normal'); doc.setTextColor(100);
-    doc.text(`Type: ${selectedReport.type}`, 20, 42);
-    doc.text(`Generated: ${new Date(selectedReport.generatedAt).toLocaleString()}`, 20, 48);
-    doc.setDrawColor(200); doc.line(20, 54, 190, 54);
-    doc.setFontSize(14); doc.setFont('helvetica', 'bold'); doc.setTextColor(30);
-    doc.text('Report Summary & Metrics', 20, 68);
-    doc.setFontSize(10); doc.setFont('courier', 'normal'); doc.setTextColor(50);
-    let lines = [];
-    try {
-      const data = typeof selectedReport.data === 'string' ? JSON.parse(selectedReport.data) : selectedReport.data;
-      if (typeof data === 'object' && data !== null) {
-        Object.entries(data).forEach(([k, v]) => {
-          const key = k.replace(/([A-Z])/g, ' $1').trim().replace(/^./, s => s.toUpperCase());
-          lines.push(`${key}:\n${v}`);
-        });
-      } else { lines.push(String(selectedReport.data)); }
-    } catch { lines.push(String(selectedReport.data)); }
-    const split = doc.splitTextToSize(lines.join('\n\n'), 170);
-    doc.text(split, 20, 80);
-    doc.save(`Report_${selectedReport.id}.pdf`);
-  };
-
-  if (isLoading) {
-    return <div className="p-10" style={{ color: 'var(--cvd-muted)', fontSize: 13 }}>Loading reports…</div>;
-  }
+export default function ReportsCenter() {
+  const [activeTab, setActiveTab] = useState('REPORTS'); // REPORTS, INDUSTRIAL_CERT
 
   return (
-    <div className="page page-fill min-w-0">
-      <header className="page-header">
+    <div className="space-y-6 animate-fade-in p-6">
+      {/* Top Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--cvd-border)] pb-4">
         <div>
-          <p className="eyebrow">Documentation</p>
-          <h2 className="page-title" style={{ marginTop: 8 }}>Reports</h2>
-          <p className="page-description">Exportable operational records and optimization summaries.</p>
+          <div className="flex items-center gap-2">
+            <span className="px-2.5 py-0.5 rounded text-[11px] font-mono tracking-wider font-semibold uppercase bg-blue-500/10 text-blue-600 border border-blue-500/20">
+              Module 15 • CVD.AI & L-05
+            </span>
+            <span className="text-xs text-[var(--cvd-muted)] font-mono">Traceable Operational & Certification Reports</span>
+          </div>
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--cvd-charcoal)] mt-1">
+            Reports & Industrial Defect Certifications
+          </h1>
+          <p className="text-sm text-[var(--cvd-muted)] mt-0.5">
+            Generates post-run defect analysis reports, early termination ROI ledgers, and per-stone industrial certifications for semiconductor heat sinks.
+          </p>
         </div>
-        <button
-          onClick={() => mutation.mutate('OPTIMIZATION')}
-          disabled={mutation.isPending}
-          className="button-primary"
-        >
-          <Plus className="w-4 h-4" />
-          {mutation.isPending ? 'Generating…' : 'Generate Report'}
-        </button>
-      </header>
 
-      <div className="panel overflow-x-auto flex-1">
-        <div className="panel-header">
-          <h3 className="panel-title">Generated reports</h3>
-          <span style={{ fontSize: 11, color: 'var(--cvd-muted)' }}>PDF export available</span>
+        <div className="flex items-center gap-1 bg-[var(--cvd-ivory)] p-1 rounded-xl border border-[var(--cvd-border)] text-xs font-mono">
+          <button
+            onClick={() => setActiveTab('REPORTS')}
+            className={`px-3 py-1.5 rounded-lg transition-all ${activeTab === 'REPORTS' ? 'bg-[var(--cvd-gold)] text-white font-semibold' : 'text-[var(--cvd-muted)] hover:text-[var(--cvd-charcoal)]'}`}
+          >
+            Report Archive
+          </button>
+          <button
+            onClick={() => setActiveTab('INDUSTRIAL_CERT')}
+            className={`px-3 py-1.5 rounded-lg transition-all ${activeTab === 'INDUSTRIAL_CERT' ? 'bg-[var(--cvd-gold)] text-white font-semibold' : 'text-[var(--cvd-muted)] hover:text-[var(--cvd-charcoal)]'}`}
+          >
+            Industrial Defect Spec (L-05)
+          </button>
         </div>
-        <table className="data-table whitespace-nowrap">
-          <thead>
-            <tr>
-              <th>Title</th>
-              <th>Type</th>
-              <th>Date</th>
-              <th style={{ textAlign: 'right' }}>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {reports?.length === 0 ? (
-              <tr>
-                <td colSpan="4" style={{ padding: '40px 16px', textAlign: 'center', color: 'var(--cvd-muted)', fontSize: 13 }}>
-                  No reports generated yet.
-                </td>
-              </tr>
-            ) : reports?.map((report) => (
-              <tr key={report.id}>
-                <td>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <FileText style={{ width: 14, height: 14, color: 'var(--cvd-muted)', flexShrink: 0 }} />
-                    <span style={{ fontWeight: 500 }}>{report.title}</span>
-                  </div>
-                </td>
-                <td style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--cvd-muted)' }}>
-                  {report.type}
-                </td>
-                <td style={{ fontSize: 12, color: 'var(--cvd-muted)' }}>
-                  {new Date(report.generatedAt).toLocaleDateString()}
-                </td>
-                <td style={{ textAlign: 'right' }}>
-                  <button onClick={() => setSelectedReport(report)} className="button-secondary" style={{ padding: '6px 12px' }}>
-                    View
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
       </div>
 
-      {/* ── Modal ── */}
-      {selectedReport && (
-        <div
-          style={{
-            position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)',
-            zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
-          }}
-          onClick={() => setSelectedReport(null)}
-        >
-          <div
-            className="panel"
-            style={{ maxHeight: '90vh', width: '100%', maxWidth: 520, display: 'flex', flexDirection: 'column' }}
-            onClick={e => e.stopPropagation()}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', padding: '20px 24px', borderBottom: '1px solid var(--cvd-border)' }}>
-              <div>
-                <h3 style={{ fontSize: 18, fontWeight: 500, letterSpacing: '-0.025em', color: 'var(--cvd-charcoal)' }}>
-                  {selectedReport.title}
+      {activeTab === 'REPORTS' ? (
+        <div className="panel p-6 space-y-4">
+          <div className="flex items-center justify-between border-b border-[var(--cvd-border)] pb-3">
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-[var(--cvd-charcoal)] font-mono flex items-center gap-2">
+              <FileText className="w-4 h-4 text-[var(--cvd-gold)]" />
+              Retained Historical Reports
+            </h3>
+            <span className="text-xs font-mono text-[var(--cvd-muted)]">{GENERATED_REPORTS.length} Reports</span>
+          </div>
+
+          <div className="divide-y divide-[var(--cvd-border)]">
+            {GENERATED_REPORTS.map((r) => (
+              <div key={r.id} className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs font-mono">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold text-[var(--cvd-charcoal)] text-sm">{r.title}</span>
+                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/10 text-emerald-600">
+                      {r.status}
+                    </span>
+                  </div>
+                  <div className="text-[var(--cvd-muted)] mt-1">
+                    ID: {r.id} • Type: {r.type} • Date: {r.date}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--cvd-ivory)] border border-[var(--cvd-border)] text-[var(--cvd-charcoal)] hover:border-[var(--cvd-gold)]">
+                    <Download className="w-3.5 h-3.5 text-[var(--cvd-gold)]" /> PDF Export
+                  </button>
+                  <button className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--cvd-ivory)] border border-[var(--cvd-border)] text-[var(--cvd-charcoal)] hover:border-[var(--cvd-gold)]">
+                    <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" /> Excel / CSV
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : (
+        /* Industrial Defect Certification View (Module 15 / L-05 Core Requirement) */
+        <div className="panel p-6 space-y-6 border-t-4 border-t-[var(--cvd-gold)]">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--cvd-border)] pb-4">
+            <div>
+              <div className="flex items-center gap-2">
+                <Award className="w-6 h-6 text-[var(--cvd-gold)]" />
+                <h3 className="text-xl font-bold font-mono text-[var(--cvd-charcoal)]">
+                  {INDUSTRIAL_CERT_SAMPLE.certNumber}
                 </h3>
-                <p style={{ marginTop: 4, fontSize: 11, color: 'var(--cvd-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                  {selectedReport.type} · {new Date(selectedReport.generatedAt).toLocaleDateString()}
-                </p>
               </div>
-              <button
-                onClick={() => setSelectedReport(null)}
-                style={{ color: 'var(--cvd-muted)', padding: 4 }}
-                aria-label="Close"
-              >
-                <X style={{ width: 18, height: 18 }} />
-              </button>
+              <span className="text-xs font-mono text-[var(--cvd-muted)]">
+                Stone Identity: {INDUSTRIAL_CERT_SAMPLE.stoneId}
+              </span>
             </div>
 
-            <div style={{ padding: '20px 24px', overflowY: 'auto', flex: 1 }}>
-              <p className="section-heading">Report Data</p>
-              <div style={{ background: 'var(--cvd-paper)', borderRadius: 10, padding: '16px', border: '1px solid var(--cvd-border)' }}>
-                {(() => {
-                  try {
-                    const data = typeof selectedReport.data === 'string' ? JSON.parse(selectedReport.data) : selectedReport.data;
-                    if (typeof data === 'object' && data !== null) {
-                      return (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
-                          {Object.entries(data).map(([key, value]) => (
-                            <div key={key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', padding: '10px 0', borderBottom: '1px solid var(--cvd-border)' }}>
-                              <span style={{ fontSize: 12, color: 'var(--cvd-muted)', textTransform: 'capitalize' }}>
-                                {key.replace(/([A-Z])/g, ' $1').trim()}
-                              </span>
-                              <span style={{ fontSize: 12, fontWeight: 500, textAlign: 'right', maxWidth: '60%', wordBreak: 'break-word' }}>
-                                {String(value)}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      );
-                    }
-                    return <p style={{ fontSize: 13 }}>{String(data)}</p>;
-                  } catch {
-                    return <p style={{ fontSize: 13, wordBreak: 'break-all' }}>{String(selectedReport.data)}</p>;
-                  }
-                })()}
+            <span className="px-3 py-1 rounded-lg text-xs font-mono font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+              OFFICIAL CERTIFICATE
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-mono">
+            <div className="p-4 rounded-xl bg-[var(--cvd-ivory)] border border-[var(--cvd-border)] space-y-2">
+              <span className="text-[var(--cvd-muted)]">Customer Specification Domain:</span>
+              <div className="text-sm font-bold text-[var(--cvd-charcoal)]">{INDUSTRIAL_CERT_SAMPLE.specType}</div>
+              <div className="pt-2 border-t border-[var(--cvd-border)] space-y-1">
+                <div>Thermal Conductivity: <strong className="text-emerald-600">{INDUSTRIAL_CERT_SAMPLE.thermalConductivity}</strong></div>
+                <div>Dislocation Density: <strong className="text-indigo-600">{INDUSTRIAL_CERT_SAMPLE.dislocationMorphology}</strong></div>
               </div>
             </div>
 
-            <div style={{ padding: '16px 24px', borderTop: '1px solid var(--cvd-border)', display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
-              <button onClick={downloadPDF} className="button-secondary">
-                <Download style={{ width: 14, height: 14 }} /> Download PDF
-              </button>
-              <button onClick={() => setSelectedReport(null)} className="button-primary">
-                Close
-              </button>
+            <div className="p-4 rounded-xl bg-[var(--cvd-ivory)] border border-[var(--cvd-border)] space-y-2">
+              <span className="text-[var(--cvd-muted)]">Characterization Measurements:</span>
+              <div className="pt-1 space-y-1">
+                <div>Etch Pit Density (EPD): <strong>{INDUSTRIAL_CERT_SAMPLE.etchPitDensity}</strong></div>
+                <div>Strain Birefringence Index: <strong>{INDUSTRIAL_CERT_SAMPLE.birefringenceIndex}</strong></div>
+              </div>
+              <div className="p-2.5 rounded bg-emerald-500/10 text-emerald-700 font-semibold mt-2">
+                <ShieldCheck className="w-4 h-4 inline mr-1 text-emerald-600" />
+                {INDUSTRIAL_CERT_SAMPLE.authorityCompliance}
+              </div>
             </div>
+          </div>
+
+          <div className="flex items-center justify-between pt-3 border-t border-[var(--cvd-border)] text-xs font-mono text-[var(--cvd-muted)]">
+            <span>Authorized Signatory: {INDUSTRIAL_CERT_SAMPLE.authorizedSignatory}</span>
+            <button className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--cvd-gold)] text-white font-bold hover:opacity-90">
+              <Download className="w-4 h-4" /> Download Official Certification PDF
+            </button>
           </div>
         </div>
       )}

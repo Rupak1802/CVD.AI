@@ -1,113 +1,92 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { fetchSettings, API_BASE_URL } from '../services/api';
 import { useState } from 'react';
-import { Check } from 'lucide-react';
+import { motion } from 'framer-motion';
+import {
+  Settings as SettingsIcon, Shield, Sliders, Database,
+  RotateCcw, CheckCircle2, History, UserCheck
+} from 'lucide-react';
+import { SYSTEM_SETTINGS } from '../data/cvdAiData';
 
-const updateSettings = async (settings) => {
-  const res = await fetch(`${API_BASE_URL}/settings`, {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(settings),
-  });
-  if (!res.ok) throw new Error('Failed to update settings');
-  return res.json();
-};
-
-function FieldGroup({ label, children }) {
-  return (
-    <div>
-      <h3 className="section-heading">{label}</h3>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-        {children}
-      </div>
-    </div>
-  );
-}
-
-function Field({ label, name, step, defaultValue }) {
-  return (
-    <div>
-      <label className="field-label">{label}</label>
-      <input type="number" step={step} name={name} defaultValue={defaultValue} className="field" />
-    </div>
-  );
-}
-
-export default function Settings() {
-  const queryClient = useQueryClient();
-  const [saved, setSaved] = useState(false);
-  const { data: settings, isLoading } = useQuery({ queryKey: ['settings'], queryFn: fetchSettings });
-
-  const mutation = useMutation({
-    mutationFn: updateSettings,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['settings'] });
-      setSaved(true);
-      setTimeout(() => setSaved(false), 2500);
-    },
-  });
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    const formData = new FormData(e.target);
-    const parsedData = {};
-    for (const [key, value] of Object.entries(Object.fromEntries(formData.entries()))) {
-      parsedData[key] = parseFloat(value);
-    }
-    mutation.mutate(parsedData);
-  };
-
-  if (isLoading) {
-    return <div className="p-10" style={{ color: 'var(--cvd-muted)', fontSize: 13 }}>Loading settings…</div>;
-  }
+export default function SettingsCenter() {
+  const [model, setModel] = useState(SYSTEM_SETTINGS.activeModelVersion);
+  const [leadTime, setLeadTime] = useState(SYSTEM_SETTINGS.earlyWarningTargetLeadTime);
 
   return (
-    <div className="page">
-      <header className="page-header">
+    <div className="space-y-6 animate-fade-in p-6">
+      {/* Top Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--cvd-border)] pb-4">
         <div>
-          <p className="eyebrow">System controls</p>
-          <h2 className="page-title" style={{ marginTop: 8 }}>Settings</h2>
-          <p className="page-description">Configuration values used by forecasting and alert processing.</p>
+          <div className="flex items-center gap-2">
+            <span className="px-2.5 py-0.5 rounded text-[11px] font-mono tracking-wider font-semibold uppercase bg-gray-500/10 text-gray-600 border border-gray-500/20">
+              Module 16 • CVD.AI & Governance
+            </span>
+            <span className="text-xs text-[var(--cvd-muted)] font-mono">Platform Governance & Model Registry</span>
+          </div>
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--cvd-charcoal)] mt-1">
+            Platform Settings & Governance
+          </h1>
+          <p className="text-sm text-[var(--cvd-muted)] mt-0.5">
+            Manages model versions, rollback triggers, process risk bands, data source endpoints, and tamper-proof audit trails.
+          </p>
         </div>
-      </header>
+      </div>
 
-      <form onSubmit={handleSubmit} style={{ maxWidth: 760 }}>
-        <div className="panel" style={{ padding: '20px 18px' }} className="sm:p-8">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-8 sm:gap-x-16 sm:gap-y-10">
-
-            <FieldGroup label="Energy Configuration">
-              <Field label="Electricity Cost (₹ / kWh)"      name="electricityCost"       step="0.01" defaultValue={settings?.electricityCost} />
-              <Field label="Energy Efficiency Target (%)"    name="energyEfficiencyTarget" step="0.1"  defaultValue={settings?.energyEfficiencyTarget} />
-            </FieldGroup>
-
-            <FieldGroup label="Anomaly Thresholds">
-              <Field label="Temperature Warning (°C)"  name="tempWarningThreshold"  step="0.1" defaultValue={settings?.tempWarningThreshold} />
-              <Field label="Temperature Critical (°C)" name="tempCriticalThreshold" step="0.1" defaultValue={settings?.tempCriticalThreshold} />
-            </FieldGroup>
-
-            <FieldGroup label="Forecasting">
-              <Field label="Forecast Horizon (Hours)" name="forecastHorizon" step="1" defaultValue={settings?.forecastHorizon} />
-            </FieldGroup>
-
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Model Management Card (Module 16 Requirement) */}
+        <div className="lg:col-span-6 panel p-6 space-y-4">
+          <div className="flex items-center justify-between border-b border-[var(--cvd-border)] pb-3">
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-[var(--cvd-charcoal)] font-mono flex items-center gap-2">
+              <Shield className="w-4 h-4 text-[var(--cvd-gold)]" />
+              Model Management & Version Registry
+            </h3>
+            <span className="px-2 py-0.5 rounded text-xs font-mono font-bold bg-emerald-500/10 text-emerald-600">
+              ACTIVE
+            </span>
           </div>
 
-          <div style={{ marginTop: 32, paddingTop: 24, borderTop: '1px solid var(--cvd-border)', display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 14 }}>
-            {saved && (
-              <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--status-green)' }}>
-                <Check style={{ width: 14, height: 14 }} /> Saved
-              </span>
-            )}
-            <button
-              type="submit"
-              disabled={mutation.isPending}
-              className="button-primary"
-              style={{ padding: '9px 20px' }}
-            >
-              {mutation.isPending ? 'Saving…' : 'Save Configuration'}
-            </button>
+          <div className="space-y-3 font-mono text-xs">
+            <div className="p-3 rounded-lg bg-[var(--cvd-ivory)] border border-[var(--cvd-border)] flex justify-between items-center">
+              <div>
+                <span className="text-[var(--cvd-muted)]">Active Production Model:</span>
+                <div className="font-bold text-[var(--cvd-charcoal)] text-sm">{model}</div>
+              </div>
+              <span className="text-[11px] text-emerald-600 font-semibold">96.2% ROC-AUC</span>
+            </div>
+
+            <div className="p-3 rounded-lg bg-[var(--cvd-ivory)] border border-[var(--cvd-border)] flex justify-between items-center">
+              <div>
+                <span className="text-[var(--cvd-muted)]">Available Rollback Version:</span>
+                <div className="font-bold text-[var(--cvd-charcoal)]">{SYSTEM_SETTINGS.modelRollbackAvailable}</div>
+              </div>
+              <button className="px-3 py-1 rounded bg-amber-500/10 text-amber-600 border border-amber-500/20 font-bold hover:bg-amber-500/20">
+                Trigger Rollback
+              </button>
+            </div>
           </div>
         </div>
-      </form>
+
+        {/* Audit & Governance Log (Module 16 Requirement) */}
+        <div className="lg:col-span-6 panel p-6 space-y-4">
+          <div className="flex items-center justify-between border-b border-[var(--cvd-border)] pb-3">
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-[var(--cvd-charcoal)] font-mono flex items-center gap-2">
+              <History className="w-4 h-4 text-[var(--cvd-gold)]" />
+              Tamper-Proof Audit Trail & Approvals
+            </h3>
+            <span className="text-xs font-mono text-[var(--cvd-muted)]">Immutable Log</span>
+          </div>
+
+          <div className="space-y-2">
+            {SYSTEM_SETTINGS.auditTrail.map((log, i) => (
+              <div key={i} className="p-3 rounded-lg bg-[var(--cvd-ivory)] text-xs font-mono flex items-start justify-between gap-3">
+                <div>
+                  <div className="font-bold text-[var(--cvd-charcoal)]">{log.action}</div>
+                  <div className="text-[11px] text-[var(--cvd-muted)] mt-0.5">User: {log.user}</div>
+                </div>
+                <span className="text-[11px] text-[var(--cvd-muted)] flex-shrink-0">{log.timestamp}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

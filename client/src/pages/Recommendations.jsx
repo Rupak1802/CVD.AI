@@ -1,474 +1,174 @@
-import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  Lightbulb, CheckCircle2, Sliders, ArrowRight, ShieldCheck,
+  AlertTriangle, Filter, Sparkles, Clock, Undo2
+} from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { fetchRecommendations } from '../services/api';
-import { Check, ArrowRight, Play, ShieldCheck, X } from 'lucide-react';
-
-const CATEGORIES = [
-  { id: 'ALL',            label: 'All' },
-  { id: 'ENERGY',         label: 'Energy' },
-  { id: 'GAS',            label: 'Gas Delivery' },
-  { id: 'PRODUCTION',     label: 'Production' },
-  { id: 'QUALITY',        label: 'Quality' },
-  { id: 'MAINTENANCE',    label: 'Maintenance' },
-  { id: 'PROCESS',        label: 'Process' },
-  { id: 'COST',           label: 'Cost' },
-  { id: 'SUSTAINABILITY', label: 'Sustainability' },
-];
+import { AI_RECOMMENDATIONS_LIST } from '../data/cvdAiData';
 
 export default function Recommendations() {
-  const { data: recommendations, isLoading, refetch } = useQuery({
-    queryKey: ['recommendations'],
-    queryFn: fetchRecommendations,
-  });
-
-  const [activeCategory, setActiveCategory] = useState('ALL');
-  const [selectedRecForModal, setSelectedRecForModal] = useState(null);
-  const [operatorNotes, setOperatorNotes] = useState('');
-  const [simulationResult, setSimulationResult] = useState(null);
-  const [appliedRecs, setAppliedRecs] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('appliedRecs') || '{}'); }
-    catch { return {}; }
-  });
-
+  const [recs, setRecs] = useState(AI_RECOMMENDATIONS_LIST);
+  const [filter, setFilter] = useState('ALL');
   const navigate = useNavigate();
 
-  const handleApplyDirect = (id) => {
-    const next = { ...appliedRecs, [id]: true };
-    setAppliedRecs(next);
-    localStorage.setItem('appliedRecs', JSON.stringify(next));
+  const handleAction = (id, newStatus) => {
+    setRecs(recs.map(r => r.id === id ? { ...r, responseStatus: newStatus } : r));
   };
 
-  const handleSimulate = (rec) => {
-    navigate('/simulator');
-  };
-
-  const handleConfirmApply = async () => {
-    if (!selectedRecForModal) return;
-    const rec = selectedRecForModal;
-
-    try {
-      await fetch(`http://localhost:5000/api/recommendations/${rec.id}/apply`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ operatorNotes }),
-      });
-    } catch (e) {
-      // fallback
-    }
-
-    const nextApplied = { ...appliedRecs, [rec.id]: true };
-    setAppliedRecs(nextApplied);
-    localStorage.setItem('appliedRecs', JSON.stringify(nextApplied));
-    setSelectedRecForModal(null);
-    setOperatorNotes('');
-    refetch();
-  };
-
-  if (isLoading) {
-    return <div className="p-10" style={{ color: 'var(--cvd-muted)', fontSize: 13 }}>Loading recommendations…</div>;
-  }
-
-  // Filter recommendations
-  const filtered = recommendations?.filter(rec => {
-    if (activeCategory === 'ALL') return true;
-    const cat = (rec.category || '').toUpperCase();
-    if (activeCategory === 'GAS') return cat === 'GAS' || cat === 'GAS_DELIVERY' || cat === 'RECIPE';
-    return cat === activeCategory;
-  }) || [];
+  const filtered = recs.filter(r => {
+    if (filter === 'ALL') return true;
+    if (filter === 'PENDING') return r.responseStatus.includes('PENDING');
+    if (filter === 'ACCEPTED') return r.responseStatus === 'ACCEPTED';
+    return true;
+  });
 
   return (
-    <div className="page min-w-0" style={{ padding: '28px 32px' }}>
-      
-      {/* ── Page Header ── */}
-      <header className="page-header" style={{ marginBottom: 20 }}>
+    <div className="space-y-6 animate-fade-in p-6">
+      {/* Top Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--cvd-border)] pb-4">
         <div>
-          <p className="eyebrow" style={{ textTransform: 'uppercase', letterSpacing: '0.12em', fontSize: 10, color: 'var(--cvd-muted)' }}>
-            Optimization Queue
-          </p>
-          <h2 className="page-title" style={{ marginTop: 6, fontSize: 26, fontWeight: 500, letterSpacing: '-0.025em', color: 'var(--cvd-charcoal)' }}>
-            Recommendations
-          </h2>
-          <p className="page-description" style={{ marginTop: 4, fontSize: 12.5, color: 'var(--cvd-muted)' }}>
-            Ranked adjustments from the current operating window.
+          <div className="flex items-center gap-2">
+            <span className="px-2.5 py-0.5 rounded text-[11px] font-mono tracking-wider font-semibold uppercase bg-amber-500/10 text-amber-600 border border-amber-500/20">
+              Module 6 • CVD.AI & Advanced
+            </span>
+            <span className="text-xs text-[var(--cvd-muted)] font-mono">Ranked Engineering Investigations</span>
+          </div>
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--cvd-charcoal)] mt-1">
+            AI Recommendations & Parameter Review
+          </h1>
+          <p className="text-sm text-[var(--cvd-muted)] mt-0.5">
+            Evidence-based recommendations, parameter correction guidance with approved bounds, and audit response tracking.
           </p>
         </div>
-        <div style={{ fontSize: 11.5, color: 'var(--cvd-muted)', fontFamily: 'var(--font-mono)' }}>
-          {filtered.length} active suggestions
-        </div>
-      </header>
 
-      {/* ── Subtle Category Filter Strip ── */}
-      <div style={{ display: 'flex', gap: 6, marginBottom: 24, flexWrap: 'wrap', overflowX: 'auto', paddingBottom: 2 }}>
-        {CATEGORIES.map(cat => {
-          const isActive = activeCategory === cat.id;
-          return (
+        {/* Filter Pills */}
+        <div className="flex items-center gap-1 bg-[var(--cvd-ivory)] p-1 rounded-xl border border-[var(--cvd-border)] text-xs font-mono">
+          {['ALL', 'PENDING', 'ACCEPTED'].map(f => (
             <button
-              key={cat.id}
-              onClick={() => setActiveCategory(cat.id)}
-              style={{
-                padding: '4px 10px',
-                borderRadius: 5,
-                fontSize: 11,
-                fontWeight: 500,
-                cursor: 'pointer',
-                letterSpacing: '-0.01em',
-                transition: 'all 0.12s ease',
-                border: `1px solid ${isActive ? 'var(--cvd-charcoal)' : 'var(--cvd-border)'}`,
-                background: isActive ? 'var(--cvd-charcoal)' : 'transparent',
-                color: isActive ? 'var(--cvd-bg)' : 'var(--cvd-muted)',
-              }}
+              key={f}
+              onClick={() => setFilter(f)}
+              className={`px-3 py-1.5 rounded-lg transition-all ${
+                filter === f
+                  ? 'bg-[var(--cvd-gold)] text-white font-semibold shadow-sm'
+                  : 'text-[var(--cvd-charcoal)] hover:bg-black/5 dark:hover:bg-white/5'
+              }`}
             >
-              {cat.label}
+              {f}
             </button>
-          );
-        })}
+          ))}
+        </div>
       </div>
 
-      {/* ── Recommendations List (Matches Exact Industrial Layout) ── */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        {filtered.length === 0 ? (
-          <div className="panel" style={{ padding: '40px', textAlign: 'center', color: 'var(--cvd-muted)', fontSize: 13 }}>
-            No recommendations match the selected category.
-          </div>
-        ) : filtered.map((rec) => {
-          const isApplied = appliedRecs[rec.id];
-
-          return (
-            <div
-              key={rec.id}
-              className="panel"
-              style={{
-                padding: '24px 28px',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 20,
-                borderRadius: 12,
-              }}
-            >
-              {/* Top Sub-Header: Reactor ID & Title */}
-              <div>
-                <div style={{
-                  fontSize: 10,
-                  fontWeight: 600,
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.1em',
-                  color: 'var(--cvd-muted)',
-                  marginBottom: 6
-                }}>
-                  {rec.reactor?.name || rec.reactorId}
-                </div>
-                <h3 style={{
-                  fontSize: 17,
-                  fontWeight: 500,
-                  letterSpacing: '-0.02em',
-                  color: 'var(--cvd-charcoal)',
-                  margin: 0
-                }}>
-                  Optimise {rec.parameter}
-                </h3>
-              </div>
-
-              {/* Setpoint Transition & Impact Metrics Row */}
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 20 }}>
-                {/* Left: Current -> Recommended */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 24 }}>
-                  <div>
-                    <div style={{
-                      fontSize: 9.5,
-                      fontWeight: 700,
-                      textTransform: 'uppercase',
-                      letterSpacing: '0.1em',
-                      color: 'var(--cvd-muted)',
-                      marginBottom: 6
-                    }}>
-                      Current
-                    </div>
-                    <div style={{
-                      fontSize: 22,
-                      fontWeight: 600,
-                      fontFamily: 'var(--font-mono)',
-                      color: 'var(--cvd-charcoal)',
-                      letterSpacing: '-0.02em',
-                      lineHeight: 1
-                    }}>
-                      {rec.currentValue}
-                    </div>
-                  </div>
-
-                  <div style={{ display: 'flex', alignItems: 'center', color: 'var(--cvd-muted)', marginTop: 14 }}>
-                    <ArrowRight style={{ width: 15, height: 15 }} />
-                  </div>
-
-                  <div>
-                    <div style={{
-                      fontSize: 9.5,
-                      fontWeight: 700,
-                      textTransform: 'uppercase',
-                      letterSpacing: '0.1em',
-                      color: 'var(--status-green)',
-                      marginBottom: 6
-                    }}>
-                      Recommended
-                    </div>
-                    <div style={{
-                      fontSize: 22,
-                      fontWeight: 600,
-                      fontFamily: 'var(--font-mono)',
-                      color: 'var(--status-green)',
-                      letterSpacing: '-0.02em',
-                      lineHeight: 1
-                    }}>
-                      {rec.recommendedValue}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Right: Energy, Production, Confidence Metrics */}
-                <div style={{ display: 'flex', gap: 32, alignItems: 'center', flexWrap: 'wrap' }}>
-                  {rec.energyImpact > 0 && (
-                    <div style={{ textAlign: 'right' }}>
-                      <div style={{
-                        fontSize: 9.5,
-                        fontWeight: 700,
-                        textTransform: 'uppercase',
-                        letterSpacing: '0.1em',
-                        color: 'var(--cvd-muted)',
-                        marginBottom: 6
-                      }}>
-                        Energy
-                      </div>
-                      <div style={{
-                        fontSize: 14,
-                        fontWeight: 600,
-                        fontFamily: 'var(--font-mono)',
-                        color: 'var(--status-green)'
-                      }}>
-                        -{rec.energyImpact}%
-                      </div>
-                    </div>
-                  )}
-
-                  {rec.gasImpact > 0 && (
-                    <div style={{ textAlign: 'right' }}>
-                      <div style={{
-                        fontSize: 9.5,
-                        fontWeight: 700,
-                        textTransform: 'uppercase',
-                        letterSpacing: '0.1em',
-                        color: 'var(--cvd-muted)',
-                        marginBottom: 6
-                      }}>
-                        Gas
-                      </div>
-                      <div style={{
-                        fontSize: 14,
-                        fontWeight: 600,
-                        fontFamily: 'var(--font-mono)',
-                        color: 'var(--status-green)'
-                      }}>
-                        -{rec.gasImpact}%
-                      </div>
-                    </div>
-                  )}
-
-                  <div style={{ textAlign: 'right' }}>
-                    <div style={{
-                      fontSize: 9.5,
-                      fontWeight: 700,
-                      textTransform: 'uppercase',
-                      letterSpacing: '0.1em',
-                      color: 'var(--cvd-muted)',
-                      marginBottom: 6
-                    }}>
-                      Production
-                    </div>
-                    <div style={{
-                      fontSize: 14,
-                      fontWeight: 600,
-                      fontFamily: 'var(--font-mono)',
-                      color: 'var(--status-green)'
-                    }}>
-                      +{rec.productionImpact || 0.8}%
-                    </div>
-                  </div>
-
-                  <div style={{ textAlign: 'right' }}>
-                    <div style={{
-                      fontSize: 9.5,
-                      fontWeight: 700,
-                      textTransform: 'uppercase',
-                      letterSpacing: '0.1em',
-                      color: 'var(--cvd-muted)',
-                      marginBottom: 6
-                    }}>
-                      Confidence
-                    </div>
-                    <div style={{
-                      fontSize: 14,
-                      fontWeight: 600,
-                      fontFamily: 'var(--font-mono)',
-                      color: 'var(--cvd-charcoal)'
-                    }}>
-                      {rec.confidence}%
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Rationale text paragraph */}
-              <p style={{
-                fontSize: 12,
-                color: 'var(--cvd-muted)',
-                lineHeight: 1.5,
-                margin: 0
-              }}>
-                {rec.reason}
-              </p>
-
-              {/* Bottom Buttons Row: Apply Recommendation & Simulate First */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                {isApplied ? (
-                  <span className="status status-running" style={{ padding: '7px 14px', fontSize: 11.5, display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                    <Check style={{ width: 13, height: 13 }} /> Applied
-                  </span>
-                ) : (
-                  <button
-                    onClick={() => setSelectedRecForModal(rec)}
-                    style={{
-                      background: 'var(--cvd-charcoal)',
-                      color: 'var(--cvd-bg)',
-                      border: '1px solid var(--cvd-charcoal)',
-                      borderRadius: 6,
-                      padding: '8px 16px',
-                      fontSize: 12,
-                      fontWeight: 500,
-                      cursor: 'pointer',
-                      letterSpacing: '-0.01em',
-                      transition: 'opacity 0.1s',
-                    }}
-                    onMouseEnter={e => e.currentTarget.style.opacity = '0.9'}
-                    onMouseLeave={e => e.currentTarget.style.opacity = '1'}
-                  >
-                    Apply Recommendation
-                  </button>
-                )}
-
-                <button
-                  onClick={() => handleSimulate(rec)}
-                  style={{
-                    background: 'transparent',
-                    color: 'var(--cvd-muted)',
-                    border: '1px solid var(--cvd-border)',
-                    borderRadius: 6,
-                    padding: '8px 16px',
-                    fontSize: 12,
-                    fontWeight: 500,
-                    cursor: 'pointer',
-                    letterSpacing: '-0.01em',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 6,
-                    transition: 'all 0.1s',
-                  }}
-                  onMouseEnter={e => {
-                    e.currentTarget.style.color = 'var(--cvd-charcoal)';
-                    e.currentTarget.style.background = 'var(--cvd-paper)';
-                  }}
-                  onMouseLeave={e => {
-                    e.currentTarget.style.color = 'var(--cvd-muted)';
-                    e.currentTarget.style.background = 'transparent';
-                  }}
-                >
-                  <Play style={{ width: 11, height: 11, fill: 'currentColor' }} />
-                  <span>Simulate First</span>
-                </button>
-              </div>
-
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Confirmation & Validation Modal */}
-      {selectedRecForModal && (
-        <div style={{
-          position: 'fixed',
-          inset: 0,
-          background: 'rgba(0,0,0,0.65)',
-          backdropFilter: 'blur(6px)',
-          WebkitBackdropFilter: 'blur(6px)',
-          zIndex: 100,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: 16,
-        }}>
-          <div className="panel" style={{
-            maxWidth: 520,
-            width: '100%',
-            padding: 24,
-            background: 'var(--cvd-bg)',
-            border: '1px solid var(--cvd-border)',
-            borderRadius: 12,
-            boxShadow: '0 20px 40px rgba(0,0,0,0.3)',
-          }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 14 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <ShieldCheck style={{ width: 18, height: 18, color: 'var(--status-green)' }} />
-                <h3 style={{ fontSize: 16, fontWeight: 600, margin: 0, color: 'var(--cvd-charcoal)' }}>
-                  Validate & Apply Setpoint
-                </h3>
-              </div>
-              <button
-                onClick={() => setSelectedRecForModal(null)}
-                style={{ background: 'none', border: 'none', color: 'var(--cvd-muted)', cursor: 'pointer', padding: 4 }}
-              >
-                <X style={{ width: 15, height: 15 }} />
-              </button>
-            </div>
-
-            <p style={{ fontSize: 12.5, color: 'var(--cvd-muted)', marginBottom: 16 }}>
-              Transmit new verified setpoint to <strong style={{ color: 'var(--cvd-charcoal)' }}>{selectedRecForModal.reactor?.name || selectedRecForModal.reactorId}</strong>:
-            </p>
-
-            <div style={{ background: 'var(--cvd-paper)', border: '1px solid var(--cvd-border)', borderRadius: 8, padding: 14, marginBottom: 16 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 6 }}>
-                <span style={{ color: 'var(--cvd-muted)' }}>Target Parameter:</span>
-                <span style={{ fontWeight: 600, color: 'var(--cvd-charcoal)' }}>{selectedRecForModal.parameter}</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 6 }}>
-                <span style={{ color: 'var(--cvd-muted)' }}>Current Setpoint:</span>
-                <span style={{ fontFamily: 'var(--font-mono)' }}>{selectedRecForModal.currentValue} {selectedRecForModal.unit}</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
-                <span style={{ color: 'var(--cvd-muted)' }}>Recommended Target:</span>
-                <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, color: 'var(--status-green)' }}>
-                  {selectedRecForModal.recommendedValue} {selectedRecForModal.unit}
-                </span>
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
-              <button
-                onClick={() => setSelectedRecForModal(null)}
-                className="button-secondary"
-                style={{ padding: '8px 16px', fontSize: 12 }}
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleConfirmApply}
-                className="button-primary"
-                style={{ padding: '8px 18px', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 6 }}
-              >
-                <Check className="w-3.5 h-3.5" /> Confirm & Apply to Controller
-              </button>
-            </div>
+      {/* Advisory Notice Banner (Module 6 Requirement) */}
+      <div className="panel p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 bg-[var(--cvd-ivory)] border-l-4 border-l-[var(--cvd-gold)] text-xs font-mono">
+        <div className="flex items-center gap-3">
+          <ShieldCheck className="w-5 h-5 text-[var(--cvd-gold)] flex-shrink-0" />
+          <div>
+            <strong className="text-[var(--cvd-charcoal)]">Advisory Governance:</strong>
+            <span className="text-[var(--cvd-muted)] ml-1">
+              Recommendations suggest investigations and parameter adjustments within approved recipe envelopes. Actions require engineer authorization.
+            </span>
           </div>
         </div>
-      )}
+        <button
+          onClick={() => navigate('/simulator')}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--cvd-card-bg)] border border-[var(--cvd-border)] font-bold text-[var(--cvd-gold)] hover:border-[var(--cvd-gold)] flex-shrink-0"
+        >
+          <Sliders className="w-3.5 h-3.5" /> Open Parameter Simulator
+        </button>
+      </div>
 
+      {/* Recommendations Cards */}
+      <div className="space-y-4">
+        {filtered.map((rec) => {
+          const isPending = rec.responseStatus.includes('PENDING');
+          const isAccepted = rec.responseStatus === 'ACCEPTED';
+          return (
+            <motion.div
+              key={rec.id}
+              whileHover={{ scale: 1.005 }}
+              className={`panel p-6 border-l-4 space-y-4 transition-all ${
+                rec.priority.includes('P1')
+                  ? 'border-l-red-500'
+                  : rec.priority.includes('P2')
+                  ? 'border-l-amber-500'
+                  : 'border-l-blue-500'
+              }`}
+            >
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--cvd-border)] pb-3">
+                <div className="flex items-center gap-2.5">
+                  <span className={`px-2.5 py-0.5 rounded text-[11px] font-mono font-bold uppercase ${
+                    rec.priority.includes('P1') ? 'bg-red-500 text-white' : 'bg-amber-500 text-white'
+                  }`}>
+                    {rec.priority}
+                  </span>
+                  <span className="font-mono text-base font-bold text-[var(--cvd-charcoal)]">
+                    {rec.reactorId} • {rec.runId}
+                  </span>
+                  <span className="text-xs text-[var(--cvd-muted)] font-mono">({rec.id})</span>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-mono font-bold text-emerald-600 bg-emerald-500/10 px-2.5 py-1 rounded">
+                    Expected Benefit: {rec.expectedSavings}
+                  </span>
+                </div>
+              </div>
+
+              <div>
+                <h3 className="text-sm font-bold font-mono text-[var(--cvd-charcoal)]">
+                  {rec.title}
+                </h3>
+                <p className="text-xs font-mono text-[var(--cvd-muted)] mt-1.5 leading-relaxed">
+                  {rec.rationale}
+                </p>
+              </div>
+
+              {/* Parameter Review & Approved Bounds */}
+              <div className="p-3.5 rounded-xl bg-[var(--cvd-ivory)] border border-[var(--cvd-border)] text-xs font-mono space-y-2">
+                <div className="flex flex-col sm:flex-row sm:justify-between gap-1">
+                  <span>Approved Recipe Envelope: <strong className="text-[var(--cvd-charcoal)]">{rec.bounds}</strong></span>
+                  <span className="text-indigo-600 font-semibold">{rec.actionSuggested}</span>
+                </div>
+                <div className="text-[11px] text-[var(--cvd-muted)] pt-1 border-t border-[var(--cvd-border)]">
+                  Effectiveness Tracking: {rec.effectivenessMetric}
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex items-center justify-between pt-2 text-xs font-mono">
+                <span className="text-[var(--cvd-muted)]">
+                  Status: <strong className={isAccepted ? 'text-emerald-600' : 'text-amber-600'}>{rec.responseStatus}</strong>
+                </span>
+
+                <div className="flex items-center gap-2">
+                  {isPending ? (
+                    <>
+                      <button
+                        onClick={() => handleAction(rec.id, 'DEFERRED')}
+                        className="px-3 py-1.5 rounded-lg border border-[var(--cvd-border)] text-[var(--cvd-muted)] hover:text-[var(--cvd-charcoal)]"
+                      >
+                        Defer Investigation
+                      </button>
+                      <button
+                        onClick={() => handleAction(rec.id, 'ACCEPTED')}
+                        className="px-4 py-1.5 rounded-lg bg-[var(--cvd-gold)] text-white font-bold hover:opacity-90"
+                      >
+                        Accept & Approve Action
+                      </button>
+                    </>
+                  ) : (
+                    <span className="px-3 py-1.5 rounded-lg bg-emerald-500/10 text-emerald-600 font-bold flex items-center gap-1.5">
+                      <CheckCircle2 className="w-3.5 h-3.5" /> Approved by Process Engineer
+                    </span>
+                  )}
+                </div>
+              </div>
+            </motion.div>
+          );
+        })}
+      </div>
     </div>
   );
 }

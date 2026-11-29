@@ -1,290 +1,212 @@
-import { useQuery } from '@tanstack/react-query';
 import { useState, useEffect } from 'react';
-import { fetchReactors, fetchReactor, socket } from '../services/api';
-import { ChevronRight, ArrowLeft } from 'lucide-react';
+import { motion } from 'framer-motion';
+import {
+  Activity, Gauge, Wind, Zap, Flame, ShieldAlert,
+  ArrowRight, CheckCircle2, Clock, Cpu, RefreshCw, AlertTriangle
+} from 'lucide-react';
+import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
+import { FLEET_REACTORS, LIVE_TELEMETRY_FEEDS } from '../data/cvdAiData';
 
-function DetailRow({ label, value, isWarning, isCritical }) {
-  return (
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0', borderBottom: '1px solid var(--cvd-border)' }}>
-      <span style={{ fontSize: 12, color: 'var(--cvd-muted)', letterSpacing: '-0.01em' }}>{label}</span>
-      <span style={{
-        fontSize: 13,
-        fontFamily: 'var(--font-mono)',
-        fontWeight: 500,
-        color: isCritical ? 'var(--status-red)' : isWarning ? 'var(--status-amber)' : 'var(--cvd-charcoal)'
-      }}>
-        {value}
-      </span>
-    </div>
-  );
-}
+const LIVE_TRACE = Array.from({ length: 24 }, (_, i) => ({
+  time: `${String(10 + Math.floor(i / 2)).padStart(2, '0')}:${(i % 2) * 30}:00`,
+  temp: 915 + Math.sin(i / 2) * 4,
+  pressure: 140.2 + Math.cos(i / 3) * 1.5,
+  power: 5.82 + Math.sin(i / 4) * 0.08,
+  ratio: 0.050 + Math.sin(i / 2) * 0.001,
+  oesRatio: 0.658 + Math.cos(i / 3) * 0.02,
+}));
 
-function DetailPanel({ title, children, style = {}, className = "" }) {
-  return (
-    <div className={`panel ${className}`} style={{ padding: '20px 22px', ...style }}>
-      <h3 className="section-heading">{title}</h3>
-      <div>{children}</div>
-    </div>
-  );
-}
+export default function LiveMonitoring() {
+  const [selectedReactor, setSelectedReactor] = useState('CVD-01');
 
-export default function Reactors() {
-  const { data: reactors, isLoading } = useQuery({ queryKey: ['reactors'], queryFn: fetchReactors });
-  const [selectedId, setSelectedId] = useState(null);
-  const [showMobileDetail, setShowMobileDetail] = useState(false);
-  const [telemetry, setTelemetry] = useState({});
-
-  useEffect(() => {
-    const handle = (data) => {
-      const map = {};
-      data.forEach(t => (map[t.reactorId] = t));
-      setTelemetry(map);
-    };
-    socket.on('telemetry', handle);
-    return () => socket.off('telemetry', handle);
-  }, []);
-
-  const activeId = selectedId ?? reactors?.[0]?.id;
-  const { data: activeReactor } = useQuery({
-    queryKey: ['reactor', activeId],
-    queryFn: () => fetchReactor(activeId),
-    enabled: !!activeId,
-  });
-
-  const handleSelect = (id) => {
-    setSelectedId(id);
-    setShowMobileDetail(true);
+  // Fallback if reactor isn't populated
+  const defaultTele = {
+    temperature: 915.0,
+    chamberPressure: 140.0,
+    microwavePower: 5.80,
+    reflectedPower: 0.12,
+    ch4Flow: 15.0,
+    h2Flow: 300.0,
+    gasRatio: 0.050,
+    oesChEmission: 430.0,
+    oesHalphaEmission: 656.0,
+    oesRatio: 0.655,
+    plasmaImpedance: 48.0,
+    pipelineHealth: 'Optimal (100 Hz cadence)',
+    sensorHealth: 'All Normal',
+    inWindowCompliance: 98.5,
+    edgeBuffered: false,
   };
 
-  const handleBack = () => {
-    setShowMobileDetail(false);
-  };
-
-  if (isLoading) {
-    return <div className="p-10" style={{ color: 'var(--cvd-muted)', fontSize: 13 }}>Loading reactors…</div>;
-  }
-
-  const live = telemetry[activeId] || {};
-  const isIdle = activeReactor?.status === 'IDLE' || activeReactor?.status === 'MAINTENANCE';
-
-  // Live and reactor-specific Gas parameters
-  const ch4Flow = live.methaneFlow !== undefined
-    ? live.methaneFlow
-    : (isIdle ? 0 : activeId?.includes('03') ? 17.6 : activeId?.includes('06') ? 10.8 : 15.0);
-
-  const h2Flow = live.hydrogenFlow !== undefined
-    ? live.hydrogenFlow
-    : (isIdle ? 0 : 300.0);
-
-  const mfcCh4Val = live.mfcCh4Reading !== undefined
-    ? live.mfcCh4Reading
-    : (isIdle ? 0 : activeId?.includes('03') ? 17.8 : ch4Flow);
-
-  const mfcH2Val = live.mfcH2Reading !== undefined
-    ? live.mfcH2Reading
-    : (isIdle ? 0 : h2Flow);
-
-  const linePressure = live.linePressureCh4 !== undefined
-    ? live.linePressureCh4
-    : (isIdle ? 0.0 : activeId?.includes('06') ? 1.62 : 2.40);
-
-  const totalGas = (ch4Flow + h2Flow).toFixed(1);
-
-  const mfcDeviation = live.mfcDeviationPct !== undefined
-    ? live.mfcDeviationPct
-    : (isIdle ? 0.0 : activeId?.includes('03') ? 7.8 : activeId?.includes('06') ? -14.5 : 0.4);
-
-  const valveStatus = live.valveStateCh4 !== undefined
-    ? live.valveStateCh4
-    : (isIdle ? 'Closed' : activeId?.includes('06') ? 'Throttled' : 'Open');
-
-  const isMfcDevWarning = Math.abs(mfcDeviation) >= 5.0 && !isIdle;
-  const isLinePressureCritical = linePressure < 2.0 && !isIdle;
-  const isValveWarning = valveStatus === 'Throttled' || (valveStatus === 'Closed' && activeReactor?.status === 'RUNNING');
+  const telemetry = LIVE_TELEMETRY_FEEDS[selectedReactor] || defaultTele;
+  const currentReactorMeta = FLEET_REACTORS.find(r => r.id === selectedReactor) || FLEET_REACTORS[0];
 
   return (
-    <div style={{ minHeight: '100%', background: 'var(--cvd-paper)' }} className="flex flex-col md:flex-row flex-1">
-
-      {/* ── Fleet list (Inventory) ── */}
-      <div
-        style={{
-          borderRight: '1px solid var(--cvd-border)',
-          background: 'var(--cvd-bg)',
-          overflowY: 'auto',
-        }}
-        className={`${showMobileDetail ? 'hidden' : 'flex'} flex-col w-full md:flex md:w-[280px] md:shrink-0 md:h-auto flex-1`}
-      >
-        <div
-          style={{
-            position: 'sticky',
-            top: 0,
-            zIndex: 10,
-            background: 'var(--cvd-bg)',
-            borderBottom: '1px solid var(--cvd-border)',
-            padding: '20px',
-          }}
-        >
-          <p className="eyebrow">Reactor inventory</p>
-          <h2 style={{ marginTop: 8, fontSize: 18, fontWeight: 500, letterSpacing: '-0.025em', color: 'var(--cvd-charcoal)' }}>
-            Fleet
-          </h2>
+    <div className="space-y-6 animate-fade-in p-6">
+      {/* Top Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--cvd-border)] pb-4">
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="px-2.5 py-0.5 rounded text-[11px] font-mono tracking-wider font-semibold uppercase bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+              Module 2 • CVD.AI & L-05
+            </span>
+            <span className="text-xs text-[var(--cvd-muted)] font-mono">Live Telemetry & OES Spectrometry</span>
+          </div>
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--cvd-charcoal)] mt-1">
+            Real-Time Reactor Live Monitoring
+          </h1>
+          <p className="text-sm text-[var(--cvd-muted)] mt-0.5">
+            Measured physical telemetry: temperature, chamber pressure, gas stoichiometry, microwave power, and OES $CH/H_\alpha$ emission ratios.
+          </p>
         </div>
-        <ul style={{ listStyle: 'none', margin: 0, padding: 0 }} className="flex-1">
-          {reactors?.map(reactor => {
-            const isActive = activeId === reactor.id;
-            return (
-              <li
-                key={reactor.id}
-                onClick={() => handleSelect(reactor.id)}
-                style={{
-                  cursor: 'pointer',
-                  borderLeft: `2px solid ${isActive ? 'var(--cvd-gold)' : 'transparent'}`,
-                  background: isActive ? 'var(--cvd-ivory)' : 'transparent',
-                  borderBottom: '1px solid var(--cvd-border)',
-                  padding: '14px 20px',
-                  transition: 'background 0.12s ease',
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                  <span style={{ fontWeight: 500, fontSize: 13, color: 'var(--cvd-charcoal)' }}>{reactor.name}</span>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <span className={`status ${
-                      reactor.status === 'RUNNING'  ? 'status-running'  :
-                      reactor.status === 'WARNING'  ? 'status-warning'  :
-                      reactor.status === 'CRITICAL' ? 'status-critical' :
-                      'status-idle'
-                    }`}>
-                      {reactor.status}
-                    </span>
-                    <ChevronRight className="w-3.5 h-3.5 md:hidden" style={{ color: 'var(--cvd-muted)', opacity: 0.7 }} />
-                  </div>
-                </div>
-                <div style={{ fontSize: 11, color: 'var(--cvd-muted)' }}>Recipe: {reactor.recipe}</div>
-              </li>
-            );
-          })}
-        </ul>
+
+        {/* Reactor Selector */}
+        <div className="flex items-center gap-1.5 bg-[var(--cvd-ivory)] p-1.5 rounded-xl border border-[var(--cvd-border)] flex-wrap">
+          <span className="text-xs font-mono text-[var(--cvd-muted)] px-2">Select Reactor:</span>
+          {FLEET_REACTORS.slice(0, 6).map(r => (
+            <button
+              key={r.id}
+              onClick={() => setSelectedReactor(r.id)}
+              className={`px-3 py-1 rounded-lg text-xs font-mono font-bold transition-all ${
+                selectedReactor === r.id
+                  ? 'bg-[var(--cvd-gold)] text-white shadow-sm'
+                  : 'text-[var(--cvd-charcoal)] hover:bg-black/5 dark:hover:bg-white/5'
+              }`}
+            >
+              {r.id}
+            </button>
+          ))}
+        </div>
       </div>
 
-      {/* ── Detail pane ── */}
-      <div
-        style={{ overflowY: 'auto' }}
-        className={`${showMobileDetail ? 'flex' : 'hidden'} flex-col flex-1 min-w-0 md:flex`}
-      >
-        <div className="page">
-          {/* Mobile Back Button */}
-          <div className="md:hidden mb-4">
-            <button
-              onClick={handleBack}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-                padding: '7px 12px',
-                fontSize: 12,
-                fontWeight: 500,
-                color: 'var(--cvd-charcoal)',
-                background: 'rgba(255,255,255,0.5)',
-                border: '1px solid var(--cvd-border)',
-                borderRadius: 7,
-                backdropFilter: 'blur(8px)',
-                WebkitBackdropFilter: 'blur(8px)',
-                cursor: 'pointer',
-              }}
-            >
-              <ArrowLeft style={{ width: 14, height: 14, color: 'var(--cvd-gold)' }} />
-              <span>Back to fleet</span>
-            </button>
+      {/* Primary Measured Channels */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        {/* Pyrometer Temp */}
+        <motion.div whileHover={{ y: -2 }} transition={{ duration: 0.15 }} className="panel p-4">
+          <div className="flex items-center justify-between text-xs text-[var(--cvd-muted)] font-mono">
+            <span>Substrate Temp (T_sub)</span>
+            <Flame className="w-4 h-4 text-amber-500" />
+          </div>
+          <div className="text-2xl font-bold font-mono mt-1 text-[var(--cvd-charcoal)]">
+            {telemetry.temperature}°C
+          </div>
+          <div className="text-[11px] text-[var(--cvd-muted)] mt-1 font-mono">
+            Tolerance: 900–930°C
+          </div>
+        </motion.div>
+
+        {/* Pressure */}
+        <motion.div whileHover={{ y: -2 }} transition={{ duration: 0.15 }} className="panel p-4">
+          <div className="flex items-center justify-between text-xs text-[var(--cvd-muted)] font-mono">
+            <span>Chamber Pressure</span>
+            <Gauge className="w-4 h-4 text-blue-500" />
+          </div>
+          <div className="text-2xl font-bold font-mono mt-1 text-[var(--cvd-charcoal)]">
+            {telemetry.chamberPressure} <span className="text-sm font-normal text-[var(--cvd-muted)]">Torr</span>
+          </div>
+          <div className="text-[11px] text-[var(--cvd-muted)] mt-1 font-mono">
+            Baratron Capacitance
+          </div>
+        </motion.div>
+
+        {/* Microwave Power */}
+        <motion.div whileHover={{ y: -2 }} transition={{ duration: 0.15 }} className="panel p-4">
+          <div className="flex items-center justify-between text-xs text-[var(--cvd-muted)] font-mono">
+            <span>Microwave Power (P_mw)</span>
+            <Zap className="w-4 h-4 text-emerald-500" />
+          </div>
+          <div className="text-2xl font-bold font-mono mt-1 text-[var(--cvd-charcoal)]">
+            {telemetry.microwavePower} <span className="text-sm font-normal text-[var(--cvd-muted)]">kW</span>
+          </div>
+          <div className="text-[11px] text-amber-600 mt-1 font-mono">
+            Reflected P_ref: {telemetry.reflectedPower} kW
+          </div>
+        </motion.div>
+
+        {/* Gas Ratio */}
+        <motion.div whileHover={{ y: -2 }} transition={{ duration: 0.15 }} className="panel p-4">
+          <div className="flex items-center justify-between text-xs text-[var(--cvd-muted)] font-mono">
+            <span>CH4 / H2 Ratio</span>
+            <Wind className="w-4 h-4 text-purple-500" />
+          </div>
+          <div className="text-2xl font-bold font-mono mt-1 text-[var(--cvd-charcoal)]">
+            {telemetry.gasRatio}
+          </div>
+          <div className="text-[11px] text-[var(--cvd-muted)] mt-1 font-mono">
+            {telemetry.ch4Flow} / {telemetry.h2Flow} sccm
+          </div>
+        </motion.div>
+
+        {/* OES Ratio (L-05) */}
+        <motion.div whileHover={{ y: -2 }} transition={{ duration: 0.15 }} className="panel p-4">
+          <div className="flex items-center justify-between text-xs text-[var(--cvd-muted)] font-mono">
+            <span>OES CH/Hα (L-05)</span>
+            <Activity className="w-4 h-4 text-indigo-500" />
+          </div>
+          <div className="text-2xl font-bold font-mono mt-1 text-indigo-600">
+            {telemetry.oesRatio}
+          </div>
+          <div className="text-[11px] text-[var(--cvd-muted)] mt-1 font-mono">
+            Spectrometer 431/656nm
+          </div>
+        </motion.div>
+      </div>
+
+      {/* Live & Historical Trace Viewer */}
+      <div className="panel p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[var(--cvd-border)] pb-3">
+          <div>
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-[var(--cvd-charcoal)] font-mono flex items-center gap-2">
+              <Activity className="w-4 h-4 text-[var(--cvd-gold)]" />
+              Live Sensor & Spectrometry Traces ({selectedReactor} • {currentReactorMeta.runId || 'Idle'})
+            </h3>
+            <span className="text-xs text-[var(--cvd-muted)] font-mono">
+              Pipeline Health: {telemetry.pipelineHealth} • Sensor Health: {telemetry.sensorHealth}
+            </span>
           </div>
 
-          {activeReactor ? (
-            <>
-              <header style={{ marginBottom: 24 }} className="sm:mb-8">
-                <p className="eyebrow">Reactor detail</p>
-                <h1 className="page-title" style={{ marginTop: 8 }}>{activeReactor.name}</h1>
-                <p className="page-description" style={{ textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                  {activeReactor.status} · {activeReactor.model}
-                </p>
-              </header>
+          <div className="flex items-center gap-2 text-xs font-mono text-[var(--cvd-muted)]">
+            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
+            <span>100 Hz Ingestion Stream Active</span>
+          </div>
+        </div>
 
-              {/* Top 4 Cards (Process, Production, Energy, Health) */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <DetailPanel title="Process">
-                  <DetailRow label="Temperature" value={live.temperature ? `${live.temperature.toFixed(1)} °C` : '—'} />
-                  <DetailRow label="Pressure"    value={live.pressure    ? `${live.pressure.toFixed(1)} Torr` : '—'} />
-                  <DetailRow label="RF Power"    value={live.rfPower     ? `${live.rfPower.toFixed(1)} kW`   : '—'} />
-                </DetailPanel>
+        <div style={{ height: 280, width: '100%' }}>
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart data={LIVE_TRACE} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
+              <defs>
+                <linearGradient id="liveTempGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#b8935a" stopOpacity={0.3} />
+                  <stop offset="95%" stopColor="#b8935a" stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--cvd-border)" />
+              <XAxis dataKey="time" axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: 'var(--cvd-muted)' }} />
+              <YAxis domain={[900, 930]} axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: 'var(--cvd-muted)' }} unit="°C" />
+              <Tooltip
+                contentStyle={{
+                  background: 'var(--cvd-bg)',
+                  border: '1px solid var(--cvd-border)',
+                  borderRadius: 8,
+                  fontSize: 12,
+                  fontFamily: 'var(--font-mono)'
+                }}
+              />
+              <Area type="monotone" dataKey="temp" name="Pyrometer Substrate Temp (°C)" stroke="#b8935a" strokeWidth={2} fill="url(#liveTempGrad)" />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
 
-                <DetailPanel title="Production">
-                  <DetailRow label="Growth Rate"    value={live.growthRate ? `${live.growthRate.toFixed(2)} µm/h` : '—'} />
-                  <DetailRow label="Recipe Target"  value={activeReactor.config?.targetProd ? `${activeReactor.config.targetProd.toFixed(2)} µm/h` : '—'} />
-                </DetailPanel>
-
-                <DetailPanel title="Energy">
-                  <DetailRow label="Current Power"  value={live.rfPower            ? `${live.rfPower.toFixed(1)} kW`           : '—'} />
-                  <DetailRow label="Consumption"    value={live.energyConsumption  ? `${live.energyConsumption.toFixed(2)} kWh` : '—'} />
-                </DetailPanel>
-
-                <DetailPanel title="Health">
-                  <DetailRow label="Active Anomalies"  value={activeReactor.anomalies?.length || 0} />
-                  <DetailRow label="Last Maintenance"  value={new Date(activeReactor.lastMaintenance).toLocaleDateString()} />
-                </DetailPanel>
-              </div>
-
-              {/* GAS & FLOW Card spanning available width beneath the 4 cards */}
-              <div className="mt-4">
-                <DetailPanel title="Gas & Flow">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8">
-                    <div>
-                      <DetailRow
-                        label="CH₄ Flow (Methane)"
-                        value={typeof ch4Flow === 'number' ? `${ch4Flow.toFixed(1)} sccm` : `${ch4Flow} sccm`}
-                        isWarning={ch4Flow > 17.0 && !isIdle}
-                      />
-                      <DetailRow
-                        label="H₂ Flow (Hydrogen)"
-                        value={typeof h2Flow === 'number' ? `${h2Flow.toFixed(1)} sccm` : `${h2Flow} sccm`}
-                      />
-                      <DetailRow
-                        label="CH₄ MFC Feedback Reading"
-                        value={typeof mfcCh4Val === 'number' ? `${mfcCh4Val.toFixed(1)} sccm` : `${mfcCh4Val} sccm`}
-                        isWarning={isMfcDevWarning}
-                      />
-                      <DetailRow
-                        label="H₂ MFC Feedback Reading"
-                        value={typeof mfcH2Val === 'number' ? `${mfcH2Val.toFixed(1)} sccm` : `${mfcH2Val} sccm`}
-                      />
-                    </div>
-                    <div>
-                      <DetailRow
-                        label="Gas Line Pressure"
-                        value={typeof linePressure === 'number' ? `${linePressure.toFixed(2)} bar` : `${linePressure} bar`}
-                        isCritical={isLinePressureCritical}
-                      />
-                      <DetailRow
-                        label="Total Gas Consumption"
-                        value={`${totalGas} sccm`}
-                      />
-                      <DetailRow
-                        label="MFC Deviation"
-                        value={`${mfcDeviation > 0 ? '+' : ''}${typeof mfcDeviation === 'number' ? mfcDeviation.toFixed(1) : mfcDeviation}% Error`}
-                        isWarning={isMfcDevWarning}
-                      />
-                      <DetailRow
-                        label="Gas Valve Status"
-                        value={valveStatus}
-                        isWarning={isValveWarning}
-                      />
-                    </div>
-                  </div>
-                </DetailPanel>
-              </div>
-            </>
-          ) : (
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: 'var(--cvd-muted)', fontSize: 13, padding: 32 }}>
-              Select a reactor from the fleet list
-            </div>
-          )}
+        {/* Growth Window Compliance Strip */}
+        <div className="p-4 rounded-xl bg-[var(--cvd-ivory)] border border-[var(--cvd-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs font-mono">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+            <span className="text-[var(--cvd-charcoal)] font-semibold">Growth Window Compliance: {telemetry.inWindowCompliance}%</span>
+            <span className="text-[var(--cvd-muted)]">(Excursion tolerance &lt; 2%)</span>
+          </div>
+          <div className="text-[var(--cvd-muted)]">
+            Edge Buffering: <strong className={telemetry.edgeBuffered ? 'text-amber-500' : 'text-emerald-500'}>{telemetry.edgeBuffered ? 'SYNCHRONIZING' : 'ONLINE (CONNECTED)'}</strong>
+          </div>
         </div>
       </div>
     </div>
